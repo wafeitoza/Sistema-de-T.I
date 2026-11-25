@@ -91,6 +91,8 @@ export function EmprestimosPage() {
   return (
     <div className="space-y-5">
       <TituloSecao
+        sobre="Operação"
+        descricao="Saídas temporárias, prazos de devolução e termos de responsabilidade."
         acao={
           editar ? (
             <Botao onClick={() => setModalNovo(true)}>

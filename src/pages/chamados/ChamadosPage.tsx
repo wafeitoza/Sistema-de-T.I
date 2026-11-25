@@ -276,6 +276,8 @@ export function ChamadosPage() {
   return (
     <div className="space-y-5">
       <TituloSecao
+        sobre="Operação"
+        descricao="Fila de atendimento da T.I., sincronizada com a caixa de e-mail do GLPI."
         acao={
           operar ? (
             <Botao onClick={() => setModalNovo(true)}>
@@ -292,13 +294,15 @@ export function ChamadosPage() {
         {resumos.map((r) => (
           <div key={r.titulo} className="rounded-lg border border-line bg-card px-2 py-2 text-center">
             <p
-              className={`num text-lg font-extrabold leading-none ${
+              className={`num text-lg font-semibold leading-none ${
                 r.destaque ? 'text-danger' : 'text-content'
               }`}
             >
               {r.valor}
             </p>
-            <p className="mt-1 truncate text-[10px] font-medium text-content-muted">{r.curto}</p>
+            <p className="mt-1 truncate text-[10px] font-semibold uppercase tracking-[0.06em] text-content-muted">
+              {r.curto}
+            </p>
           </div>
         ))}
       </div>

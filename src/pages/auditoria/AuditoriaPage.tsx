@@ -125,6 +125,8 @@ export function AuditoriaPage() {
   return (
     <div className="space-y-5">
       <TituloSecao
+        sobre="Sistema"
+        descricao="Registro somente-leitura de quem criou, alterou ou excluiu cada dado."
         acao={
           <Botao onClick={exportar} disabled={!filtrados.length}>
             <Download size={16} /> Exportar CSV

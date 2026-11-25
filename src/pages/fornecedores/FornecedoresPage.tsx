@@ -64,6 +64,8 @@ export function FornecedoresPage() {
   return (
     <div className="space-y-5">
       <TituloSecao
+        sobre="Cadastros"
+        descricao="Empresas que fornecem equipamentos e serviços, com contato e CNPJ."
         acao={
           podeEditar ? (
             <Botao

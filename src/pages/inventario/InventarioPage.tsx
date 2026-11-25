@@ -182,6 +182,8 @@ export function InventarioPage() {
   return (
     <div className="space-y-5">
       <TituloSecao
+        sobre="Operação"
+        descricao="Contagens de conferência do acervo por setor, com relatório do encontrado."
         acao={
           aba === 'contagem' ? (
             editar ? (

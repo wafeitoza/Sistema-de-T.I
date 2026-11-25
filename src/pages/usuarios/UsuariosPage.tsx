@@ -320,6 +320,8 @@ export function UsuariosPage() {
   return (
     <div className="space-y-5">
       <TituloSecao
+        sobre="Sistema"
+        descricao="Contas de acesso, perfis de permissão e situação de cada pessoa."
         acao={
           <Botao onClick={abrirCriar}>
             <Plus size={16} /> Novo usuário

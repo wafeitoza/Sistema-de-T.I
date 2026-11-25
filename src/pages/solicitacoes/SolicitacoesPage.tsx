@@ -107,6 +107,8 @@ export function SolicitacoesPage() {
   return (
     <div className="space-y-5">
       <TituloSecao
+        sobre="Operação"
+        descricao="Pedidos abertos pelos setores, com status e link de aprovação."
         acao={
           podeCriar ? (
             <Botao

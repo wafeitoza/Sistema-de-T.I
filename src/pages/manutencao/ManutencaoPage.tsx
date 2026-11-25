@@ -122,6 +122,8 @@ export function ManutencaoPage() {
   return (
     <div className="space-y-5">
       <TituloSecao
+        sobre="Operação"
+        descricao="Preventivas, corretivas e inspeções com prazos, custos e andamento."
         acao={
           editar ? (
             <Botao onClick={abrirNova}>

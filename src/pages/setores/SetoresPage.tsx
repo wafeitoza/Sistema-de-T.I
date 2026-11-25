@@ -54,6 +54,8 @@ export function SetoresPage() {
   return (
     <div className="space-y-5">
       <TituloSecao
+        sobre="Cadastros"
+        descricao="Unidades e setores que recebem equipamentos e abrem solicitações."
         acao={
           podeEditar ? (
             <Botao

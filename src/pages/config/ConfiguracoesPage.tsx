@@ -164,7 +164,12 @@ export function ConfiguracoesPage() {
 
   return (
     <div className="space-y-5">
-      <TituloSecao>Configurações</TituloSecao>
+      <TituloSecao
+        sobre="Sistema"
+        descricao="Aparência, dados locais, backup e informações do sistema."
+      >
+        Configurações
+      </TituloSecao>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <Card>

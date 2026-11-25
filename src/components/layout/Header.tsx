@@ -8,23 +8,6 @@ import { PrevisaoTempo } from './PrevisaoTempo'
 import { Relogio } from './Relogio'
 import { SinoNotificacoes } from './SinoNotificacoes'
 
-const TITULOS: Record<string, string> = {
-  '/': 'Dashboard',
-  '/ativos': 'Ativos',
-  '/estoque': 'Estoque',
-  '/inventario': 'Inventário',
-  '/solicitacoes': 'Solicitações',
-  '/movimentacoes': 'Movimentações',
-  '/setores': 'Setores',
-  '/fornecedores': 'Fornecedores',
-  '/termos': 'Termos',
-  '/manutencao': 'Manutenção',
-  '/relatorios': 'Relatórios',
-  '/usuarios': 'Usuários',
-  '/auditoria': 'Auditoria',
-  '/config': 'Configurações',
-}
-
 export function Header() {
   const { pathname } = useLocation()
   const usuario = useAuthStore((s) => s.usuario)
@@ -89,7 +72,7 @@ export function Header() {
             {saudacao(agora)}, <span className="gradient-text">{primeiroNome}</span>
           </p>
           <p className="hidden truncate text-[11px] text-content-muted sm:block">
-            {TITULOS[pathname] ?? 'IT Stock'} · Sistema de gestão de T.I.
+            Sistema de gestão de T.I.
           </p>
         </div>
       </div>

@@ -82,6 +82,8 @@ export function AtivosPage() {
   return (
     <div className="space-y-5">
       <TituloSecao
+        sobre="Operação"
+        descricao="Equipamentos da T.I. com setor, responsável, status e próxima manutenção."
         acao={
           <div className="flex items-center gap-2">
             <Botao variante="secundario" onClick={() => setEtiquetas(true)}>

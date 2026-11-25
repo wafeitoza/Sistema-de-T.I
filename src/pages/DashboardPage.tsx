@@ -12,7 +12,6 @@ import {
 } from 'lucide-react'
 import { Badge, BadgeStatus } from '../components/ui/Badge'
 import { Card } from '../components/ui/Card'
-import { Card3D } from '../components/ui/Card3D'
 import { Reveal } from '../components/ui/Reveal'
 import { cn } from '../lib/cn'
 import { tomPrioridade } from '../components/ui/tom'
@@ -53,31 +52,33 @@ function Metrica({
   }, [pct])
 
   return (
-    <Card3D className="rounded-xl border border-line bg-card p-5 shadow-card transition-all duration-300 hover:border-primary/30 hover:shadow-card-hover">
-      <div className="flex items-start gap-4">
-        <div
-          className={`flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br shadow-lg transition-transform duration-300 group-hover:scale-110 group-hover:-rotate-6 ${tom}`}
-        >
-          {icone}
-        </div>
-        <div className="min-w-0 flex-1">
-          <p className="text-xs font-medium text-content-muted">{titulo}</p>
-          <p className="num mt-1 text-3xl font-extrabold tracking-tight text-content">
+    <div className="h-full rounded-xl border border-line bg-card p-5 shadow-card">
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <p className="text-[11px] font-semibold uppercase tracking-[0.1em] text-content-muted">
+            {titulo}
+          </p>
+          <p className="num mt-2 text-[30px] font-semibold leading-none tracking-tight text-content">
             {valor}
           </p>
         </div>
+        <span
+          className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-surface-2 dark:bg-surface-3 ${tom}`}
+        >
+          {icone}
+        </span>
       </div>
-      <div className="mt-4 flex items-center justify-between text-[11px] text-content-muted">
+      <div className="mt-4 flex items-center justify-between text-xs text-content-muted">
         <span className="truncate">{detalhe}</span>
         <span className="num ml-2 shrink-0 font-semibold text-content">{pct}%</span>
       </div>
-      <div className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-surface-3">
+      <div className="mt-2 h-1 overflow-hidden rounded-full bg-surface-3">
         <div
           className={`h-full rounded-full bg-gradient-to-r transition-[width] duration-1000 ease-out ${barra}`}
           style={{ width: `${largura}%` }}
         />
       </div>
-    </Card3D>
+    </div>
   )
 }
 
@@ -98,22 +99,22 @@ function CabecalhoLista({
   rotuloLink?: string
 }) {
   return (
-    <div className="mb-2 flex items-center justify-between gap-3">
+    <div className="mb-3 flex items-center justify-between gap-3">
       <div className="flex min-w-0 items-center gap-3">
         <span
-          className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl shadow-sm ${cor}`}
+          className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${cor}`}
         >
           {icone}
         </span>
         <div className="min-w-0">
-          <p className="text-sm font-semibold text-content">{titulo}</p>
-          <p className="truncate text-[11px] text-content-muted">{detalhe}</p>
+          <h2 className="text-[15px] font-semibold leading-tight text-content">{titulo}</h2>
+          <p className="truncate text-xs text-content-muted">{detalhe}</p>
         </div>
       </div>
       {link && rotuloLink && (
         <Link
           to={link}
-          className="shrink-0 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-primary transition-all duration-200 hover:bg-primary/10 hover:shadow-sm active:scale-95"
+          className="shrink-0 text-xs font-semibold text-primary transition-colors hover:text-primary-dark hover:underline"
         >
           {rotuloLink} →
         </Link>
@@ -242,19 +243,19 @@ export function DashboardPage() {
         />
         <div className="shine relative flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
           <div>
-            <p className="text-sm font-medium text-white/80">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-white/70">
               Resumo do inventário de TI
             </p>
-            <h1 className="mt-1 text-3xl font-extrabold tracking-tight">
+            <h1 className="mt-1.5 text-[30px] font-semibold leading-tight tracking-tight sm:text-[34px]">
               Visão geral
             </h1>
-            <p className="mt-1.5 text-sm text-white/75">{dataExtenso}</p>
+            <p className="mt-1.5 text-[13px] text-white/75">{dataExtenso}</p>
           </div>
           <div className="flex flex-col items-start gap-3 md:items-end">
             {edita && (
               <Link
                 to="/ativos"
-                className="flex items-center gap-1.5 rounded-full bg-white px-4 py-2 text-sm font-bold text-primary shadow-lg shadow-black/10 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-xl active:translate-y-0 active:scale-95"
+                className="flex items-center gap-1.5 rounded-full bg-white px-4 py-2 text-sm font-semibold text-primary shadow-lg shadow-black/10 transition-all duration-200 hover:-translate-y-0.5 hover:shadow-xl active:translate-y-0 active:scale-95"
               >
                 Gerenciar ativos <ArrowRight size={15} />
               </Link>
@@ -266,31 +267,31 @@ export function DashboardPage() {
       {/* 5 métricas para Admin/Gerente (com solicitações); 4 para os
           demais — a grade de 5 no xl deixa o espaço final vazio sem quebrar. */}
       <section className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5">
-        <div className="anim-fade-up group" style={{ animationDelay: '60ms' }}>
+        <div className="anim-fade-up" style={{ animationDelay: '60ms' }}>
           <Metrica
-            icone={<Box size={20} className="text-success" />}
+            icone={<Box size={18} />}
             titulo="Ativos em uso"
             valor={ativosAtivos.length}
             detalhe={`${ativos.length} ativos no total`}
-            tom="from-success/25 to-success/5"
+            tom="text-success"
             barra="from-success to-info"
             progresso={ativos.length ? ativosAtivos.length / ativos.length : 0}
           />
         </div>
-        <div className="anim-fade-up group" style={{ animationDelay: '120ms' }}>
+        <div className="anim-fade-up" style={{ animationDelay: '120ms' }}>
           <Metrica
-            icone={<Package size={20} className="text-warning" />}
+            icone={<Package size={18} />}
             titulo="Estoque em risco"
             valor={itensRisco.length}
             detalhe={`${itens.length} itens cadastrados`}
-            tom="from-warning/25 to-warning/5"
+            tom="text-warning"
             barra="from-warning to-danger"
             progresso={itens.length ? itensRisco.length / itens.length : 0}
           />
         </div>
-        <div className="anim-fade-up group" style={{ animationDelay: '180ms' }}>
+        <div className="anim-fade-up" style={{ animationDelay: '180ms' }}>
           <Metrica
-            icone={<Wrench size={20} className="text-primary" />}
+            icone={<Wrench size={18} />}
             titulo="Manutenções abertas"
             valor={manutencoesAbertas.length}
             detalhe={
@@ -298,19 +299,19 @@ export function DashboardPage() {
                 ? `${manutencoesProximas.length} vencem em até 5 dias`
                 : 'Nenhuma urgente'
             }
-            tom="from-primary/25 to-primary/5"
+            tom="text-primary"
             barra="from-primary to-info"
             progresso={manutencoes.length ? manutencoesAbertas.length / manutencoes.length : 0}
           />
         </div>
         {verSolicitacoes && (
-          <div className="anim-fade-up group" style={{ animationDelay: '240ms' }}>
+          <div className="anim-fade-up" style={{ animationDelay: '240ms' }}>
             <Metrica
-              icone={<CalendarClock size={20} className="text-info" />}
+              icone={<CalendarClock size={18} />}
               titulo="Solicitações pendentes"
               valor={solicitacoesPendentes.length}
               detalhe={`${solicitacoes.length} solicitações no total`}
-              tom="from-info/25 to-info/5"
+              tom="text-info"
               barra="from-info to-primary"
               progresso={
                 solicitacoes.length ? solicitacoesPendentes.length / solicitacoes.length : 0
@@ -318,9 +319,9 @@ export function DashboardPage() {
             />
           </div>
         )}
-        <div className="anim-fade-up group" style={{ animationDelay: '300ms' }}>
+        <div className="anim-fade-up" style={{ animationDelay: '300ms' }}>
           <Metrica
-            icone={<LifeBuoy size={20} className="text-danger" />}
+            icone={<LifeBuoy size={18} />}
             titulo="Chamados em aberto"
             valor={chamadosAbertos.length}
             detalhe={
@@ -328,7 +329,7 @@ export function DashboardPage() {
                 ? `${chamadosCriticos.length} crítica(s) · ${chamados.length} no total`
                 : `${chamados.length} chamados no total`
             }
-            tom="from-danger/25 to-danger/5"
+            tom="text-danger"
             barra="from-danger to-warning"
             progresso={chamados.length ? chamadosAbertos.length / chamados.length : 0}
           />
@@ -360,7 +361,7 @@ export function DashboardPage() {
                   <li
                     key={i.codigo}
                     style={{ animationDelay: `${idx * 50}ms` }}
-                    className="anim-fade-up -mx-2 flex items-center justify-between gap-3 rounded-lg px-2 py-2.5 transition-all duration-200 hover:translate-x-1 hover:bg-surface-2"
+                    className="anim-fade-up -mx-2 flex items-center justify-between gap-3 rounded-lg px-2 py-2.5 transition-colors duration-200 hover:bg-surface-2"
                   >
                     <div className="min-w-0">
                       <p className="truncate text-sm text-content">{i.descricao}</p>
@@ -406,7 +407,7 @@ export function DashboardPage() {
                     <li
                       key={m.id}
                       style={{ animationDelay: `${idx * 50}ms` }}
-                      className="anim-fade-up -mx-2 flex items-center justify-between gap-3 rounded-lg px-2 py-2.5 transition-all duration-200 hover:translate-x-1 hover:bg-surface-2"
+                      className="anim-fade-up -mx-2 flex items-center justify-between gap-3 rounded-lg px-2 py-2.5 transition-colors duration-200 hover:bg-surface-2"
                     >
                       <div className="min-w-0">
                         <p className="truncate text-sm text-content">{m.codigoAtivo}</p>

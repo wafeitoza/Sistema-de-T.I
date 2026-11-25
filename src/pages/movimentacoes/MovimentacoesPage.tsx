@@ -94,6 +94,8 @@ export function MovimentacoesPage() {
   return (
     <div className="space-y-5">
       <TituloSecao
+        sobre="Operação"
+        descricao="Transferências de equipamentos entre setores e responsáveis."
         acao={
           podeAgir ? (
             <Botao onClick={() => setModalForm(true)}>

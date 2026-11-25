@@ -114,6 +114,8 @@ export function TermosPage() {
   return (
     <div className="space-y-5">
       <TituloSecao
+        sobre="Cadastros"
+        descricao="Termos de responsabilidade emitidos em empréstimos e entregas."
         acao={
           <Botao
             onClick={() => setModalForm(true)}

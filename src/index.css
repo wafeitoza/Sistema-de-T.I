@@ -121,6 +121,18 @@
     scroll-behavior: smooth;
   }
 
+  /* Títulos não deixam uma palavra órfã na última linha; parágrafos evitam
+     linhas finais apertadas. Reforça a leitura em blocos de texto. */
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
+  }
+
   body {
     margin: 0;
     min-height: 100vh;

@@ -229,6 +229,8 @@ export function RelatoriosPage() {
   return (
     <div className="space-y-5">
       <TituloSecao
+        sobre="Sistema"
+        descricao="Indicadores do acervo por período e setor, prontos para imprimir ou exportar."
         acao={
           <div className="flex flex-wrap gap-2">
             <Botao variante="secundario" onClick={() => window.print()}>

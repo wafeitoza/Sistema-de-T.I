@@ -93,6 +93,8 @@ export function EstoquePage() {
   return (
     <div className="space-y-5">
       <TituloSecao
+        sobre="Operação"
+        descricao="Saldo de consumíveis, entradas e saídas, com alerta de nível mínimo."
         acao={
           editar ? (
             <div className="flex flex-wrap gap-2">

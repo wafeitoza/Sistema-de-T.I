@@ -20,6 +20,7 @@ import { Botao } from '../../components/ui/Botao'
 import { TituloSecao } from '../../components/ui/Card'
 import { Entrada } from '../../components/ui/Campos'
 import { EstadoVazio } from '../../components/ui/EstadoVazio'
+import { FiltroChip } from '../../components/ui/FiltroChip'
 import { Paginacao } from '../../components/ui/Paginacao'
 import { Resumo } from '../../components/ui/Resumo'
 import { Celula, CabecalhoTabela, Linha, Tabela } from '../../components/ui/Tabela'
@@ -34,6 +35,7 @@ import {
   type StatusGmail,
 } from '../../lib/gmail'
 import { ordenarPor, useOrdenacao, usePaginacao } from '../../lib/tabela'
+import { valorUrl } from '../../lib/url'
 import { useAuthStore } from '../../store/auth'
 import {
   perfilOperaChamados,
@@ -50,12 +52,21 @@ const FILTROS = ['Aberto', 'Em atendimento', 'Aguardando usuário', 'Resolvido',
 
 // Pills compactos da barra de ação em lote (estilo caixa de e-mail).
 const CLASSE_ACAO =
-  'rounded-full border border-line bg-surface px-3 py-1.5 text-xs font-medium text-content hover:bg-surface-2 focus:border-primary focus:outline-none'
+  'rounded-full border border-line bg-surface px-3 py-1.5 text-xs font-medium text-content hover:bg-surface-2 focus:border-primary'
 
 const AVISOS_URL: Record<string, { tom: 'sucesso' | 'erro' | 'info'; texto: string }> = {
   conectado: { tom: 'sucesso', texto: 'Caixa de e-mail conectada. Rode a sincronização para importar.' },
   cancelado: { tom: 'info', texto: 'Autorização cancelada — nenhuma caixa foi conectada.' },
   erro: { tom: 'erro', texto: 'Não foi possível concluir a autorização do Gmail.' },
+}
+
+/**
+ * O dashboard abre a fila já filtrada (`?status=Aberto`). URLs coladas à mão
+ * podem vir em outra caixa ou com acentos trocados — sem normalizar, o
+ * filtro falha em silêncio e a lista mostra tudo, sem o chip ativo.
+ */
+function statusNormalizado(bruto: string | null): string {
+  return valorUrl(bruto, STATUS_CHAMADO)
 }
 
 export function ChamadosPage() {
@@ -69,8 +80,10 @@ export function ChamadosPage() {
     .filter((u) => u.status === 'Ativo' && u.perfil !== 'Visualizador')
     .map((u) => ({ valor: u.email, rotulo: `${u.nome} (${u.perfil})` }))
 
+  const [parametros, setParametros] = useSearchParams()
   const [busca, setBusca] = useState('')
-  const [filtro, setFiltro] = useState('')
+  // O dashboard abre a fila já filtrada por status (?status=Aberto).
+  const [filtro, setFiltro] = useState(() => statusNormalizado(parametros.get('status')))
   const [aberto, setAberto] = useState<Chamado | null>(null)
   const [modalNovo, setModalNovo] = useState(false)
   // Seleção múltipla estilo caixa de e-mail: ids marcados, a barra de ações
@@ -82,7 +95,6 @@ export function ChamadosPage() {
   const [filtroGmail, setFiltroGmail] = useState('')
   const [sincronizando, setSincronizando] = useState(false)
   const [integracoesAbertas, setIntegracoesAbertas] = useState(false)
-  const [parametros, setParametros] = useSearchParams()
   const { ord, ordenar } = useOrdenacao('criadoEm', 'desc')
 
   // O OAuth redireciona para /chamados?gmail=... — traduz o resultado em aviso
@@ -95,6 +107,16 @@ export function ChamadosPage() {
     limpo.delete('gmail')
     setParametros(limpo, { replace: true })
   }, [parametros, setParametros, notificar])
+
+  // O dashboard abre a fila já filtrada (?status=). Se o usuário já está na
+  // página e clica em outro alerta, a URL muda sem remontar a tela — então o
+  // filtro precisa acompanhar a URL, não só o valor inicial.
+  const statusDaUrl = statusNormalizado(parametros.get('status'))
+  const [statusAnterior, setStatusAnterior] = useState(statusDaUrl)
+  if (statusDaUrl !== statusAnterior) {
+    setStatusAnterior(statusDaUrl)
+    setFiltro(statusDaUrl)
+  }
 
   useEffect(() => {
     let vivo = true
@@ -406,27 +428,16 @@ export function ChamadosPage() {
             value={busca}
             onChange={(e) => setBusca(e.target.value)}
             placeholder="Buscar por assunto, solicitante, responsável ou ID…"
-            className="w-full rounded-lg border border-line bg-surface py-2 pl-9 pr-3 text-sm text-content placeholder:text-content-muted focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30"
+            className="w-full rounded-lg border border-line bg-surface py-2 pl-9 pr-3 text-sm text-content placeholder:text-content-muted focus:border-primary focus:ring-2 focus:ring-primary/30"
           />
         </div>
-        <button
-          onClick={() => setFiltro('')}
-          className={`rounded-full px-3 py-1.5 text-xs font-medium ${
-            filtro === '' ? 'bg-surface-3 text-content' : 'border border-line bg-surface text-content-muted'
-          }`}
-        >
+        <FiltroChip ativo={filtro === ''} onClick={() => setFiltro('')}>
           Todos
-        </button>
+        </FiltroChip>
         {FILTROS.map((f) => (
-          <button
-            key={f}
-            onClick={() => setFiltro(f)}
-            className={`rounded-full px-3 py-1.5 text-xs font-medium ${
-              filtro === f ? 'bg-surface-3 text-content' : 'border border-line bg-surface text-content-muted'
-            }`}
-          >
+          <FiltroChip key={f} ativo={filtro === f} onClick={() => setFiltro(f)}>
             {f}
-          </button>
+          </FiltroChip>
         ))}
       </div>
 

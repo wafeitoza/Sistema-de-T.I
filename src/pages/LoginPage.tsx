@@ -164,7 +164,7 @@ export function LoginPage() {
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="voce@empresa.com"
-                    className="w-full rounded-lg border border-line bg-surface/70 px-3 py-2.5 text-sm text-content placeholder:text-content-muted transition-all focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30"
+                    className="w-full rounded-lg border border-line bg-surface/70 px-3 py-2.5 text-sm text-content placeholder:text-content-muted transition-all focus:border-primary focus:ring-2 focus:ring-primary/30"
                   />
                 </label>
 
@@ -179,7 +179,7 @@ export function LoginPage() {
                       value={senha}
                       onChange={(e) => setSenha(e.target.value)}
                       placeholder="••••••••"
-                      className="w-full rounded-lg border border-line bg-surface/70 px-3 py-2.5 pr-10 text-sm text-content placeholder:text-content-muted transition-all focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30"
+                      className="w-full rounded-lg border border-line bg-surface/70 px-3 py-2.5 pr-10 text-sm text-content placeholder:text-content-muted transition-all focus:border-primary focus:ring-2 focus:ring-primary/30"
                     />
                     <button
                       type="button"
@@ -204,7 +204,7 @@ export function LoginPage() {
                 <button
                   type="submit"
                   disabled={enviando}
-                  className="w-full rounded-full bg-action px-4 py-2.5 text-sm font-semibold text-action-text transition-all hover:bg-action-hover hover:shadow-lg hover:shadow-black/25 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-action disabled:cursor-not-allowed disabled:opacity-60"
+                  className="w-full rounded-full bg-action px-4 py-2.5 text-sm font-semibold text-action-text transition-[color,background-color,box-shadow] hover:bg-action-hover hover:shadow-lg hover:shadow-black/25 disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {enviando ? 'Entrando…' : 'Entrar'}
                 </button>

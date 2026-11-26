@@ -121,6 +121,27 @@
     scroll-behavior: smooth;
   }
 
+  /* Foco de teclado visível em toda a aplicação. Sem isso, quem navega por
+     teclado não sabe onde está — o contorno some e o cursor vira uma
+     caça ao tesouro. Só aparece na navegação por teclado (focus-visible),
+     então o clique do mouse continua limpo. */
+  :focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+  }
+
+  /* `transition-colors` e `transition-all` do Tailwind incluem `outline-color`
+     na lista. Com isso, o anel nasce na cor do texto do elemento e só vira
+     roxo quando a transição acaba — em aba de segundo plano, a transição nem
+     roda e o anel fica travado na cor errada. Fixando a cor do contorno em
+     todos os elementos, o anel já nasce roxo. Nada aparece sem foco porque
+     `outline-style` continua `none`. */
+  *,
+  ::before,
+  ::after {
+    outline-color: var(--primary);
+  }
+
   /* Títulos não deixam uma palavra órfã na última linha; parágrafos evitam
      linhas finais apertadas. Reforça a leitura em blocos de texto. */
   h1,

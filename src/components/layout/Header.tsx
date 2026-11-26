@@ -58,7 +58,7 @@ export function Header() {
       <div className="flex min-w-0 items-center gap-3">
         <button
           onClick={alternarSidebar}
-          className="rounded-lg p-2 text-content-muted transition-all duration-200 hover:bg-surface-2 hover:text-content hover:shadow-md active:scale-90"
+          className="flex h-10 w-10 items-center justify-center rounded-lg text-content-muted transition-all duration-200 hover:bg-surface-2 hover:text-content hover:shadow-md active:scale-90"
           aria-label="Abrir menu"
           title="Menu"
         >
@@ -77,7 +77,7 @@ export function Header() {
         </div>
       </div>
 
-      <div className="flex items-center gap-2">
+      <div className="flex items-center gap-1 sm:gap-2">
         <PrevisaoTempo />
         <Relogio />
         <button
@@ -91,10 +91,19 @@ export function Header() {
             Ctrl K
           </kbd>
         </button>
+        {/* No celular a busca continua acessível — só o rótulo some, o
+            ícone vira o botão (mesmo alvo, 40px de área de toque). */}
+        <button
+          onClick={alternarBusca}
+          className="flex h-10 w-10 items-center justify-center rounded-lg text-content-muted transition-colors hover:bg-surface-2 hover:text-content sm:hidden"
+          aria-label="Abrir busca global"
+        >
+          <Search size={18} />
+        </button>
         <SinoNotificacoes />
         <button
           onClick={aoAlternarTelaCheia}
-          className="rounded-lg p-2 text-content-muted transition-all duration-200 hover:bg-surface-2 hover:text-content hover:shadow-md active:scale-90"
+          className="flex h-10 w-10 items-center justify-center rounded-lg text-content-muted transition-all duration-200 hover:bg-surface-2 hover:text-content hover:shadow-md active:scale-90"
           aria-label={telaCheia ? 'Sair da tela cheia' : 'Ativar tela cheia'}
           title={telaCheia ? 'Sair da tela cheia (Esc)' : 'Tela cheia'}
         >
@@ -102,7 +111,7 @@ export function Header() {
         </button>
         <button
           onClick={alternarTema}
-          className="rounded-lg p-2 text-content-muted transition-all duration-200 hover:rotate-12 hover:bg-surface-2 hover:text-content hover:shadow-md active:scale-90"
+          className="flex h-10 w-10 items-center justify-center rounded-lg text-content-muted transition-all duration-200 hover:rotate-12 hover:bg-surface-2 hover:text-content hover:shadow-md active:scale-90"
           aria-label="Alternar tema"
         >
           {tema === 'claro' ? <Moon size={18} /> : <Sun size={18} />}

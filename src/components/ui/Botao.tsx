@@ -12,13 +12,13 @@ interface BotaoProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 
 const VARIANTES: Record<Variante, string> = {
   primario:
-    'bg-action text-action-text hover:bg-action-hover hover:-translate-y-0.5 hover:shadow-lg hover:shadow-black/25 focus-visible:ring-primary active:translate-y-0 active:scale-95',
+    'bg-action text-action-text hover:bg-action-hover hover:-translate-y-0.5 hover:shadow-lg hover:shadow-black/25 dark:hover:shadow-black/50 active:translate-y-0 active:scale-95',
   secundario:
-    'bg-surface-2 text-content border border-line hover:bg-surface-3 hover:-translate-y-0.5 hover:shadow-md focus-visible:ring-primary active:translate-y-0 active:scale-95',
+    'bg-surface-2 text-content border border-line hover:bg-surface-3 hover:-translate-y-0.5 hover:shadow-md active:translate-y-0 active:scale-95',
   perigo:
-    'bg-danger text-white hover:brightness-90 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-danger/30 focus-visible:ring-danger active:translate-y-0 active:scale-95',
+    'bg-danger text-white hover:brightness-90 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-danger/30 active:translate-y-0 active:scale-95',
   fantasma:
-    'text-content-muted hover:bg-surface-2 hover:text-content focus-visible:ring-primary active:scale-95',
+    'text-content-muted hover:bg-surface-2 hover:text-content active:scale-95',
 }
 
 const TAMANHOS: Record<Tamanho, string> = {
@@ -31,13 +31,18 @@ export function Botao({
   tamanho = 'md',
   className,
   children,
+  type = 'button',
   ...resto
 }: BotaoProps) {
   return (
     <button
+      type={type}
       className={cn(
-        'inline-flex items-center justify-center rounded-full font-medium transition-all duration-200',
-        'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-surface-2',
+        'inline-flex items-center justify-center rounded-full font-medium',
+        // Transition só das propriedades visuais do hover. `transition-all`
+        // animaria o próprio anel de foco, fazendo o indicador aparecer
+        // devagar — e foco precisa ser instantâneo.
+        'transition-[color,background-color,border-color,box-shadow,transform,opacity] duration-200',
         'disabled:pointer-events-none disabled:opacity-50',
         VARIANTES[variante],
         TAMANHOS[tamanho],

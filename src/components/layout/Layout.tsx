@@ -22,10 +22,18 @@ export function Layout() {
 
   return (
     <div className="flex min-h-screen bg-surface-2">
+      {/* Atalho de teclado: pula o cabeçalho e o menu direto para o conteúdo.
+          Fica escondido até receber foco (visível só para teclado/leitor). */}
+      <a
+        href="#conteudo"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[70] focus:rounded-full focus:bg-action focus:px-4 focus:py-2 focus:text-sm focus:font-semibold focus:text-action-text focus:shadow-lg"
+      >
+        Pular para o conteúdo
+      </a>
       <MenuNavegacao />
       <div className="flex min-w-0 flex-1 flex-col">
         <Header />
-        <main className="flex-1 p-4 md:p-6">
+        <main id="conteudo" tabIndex={-1} className="flex-1 p-4 outline-none md:p-6">
           <div key={pathname} className="anim-pagina">
             {permitido ? (
               <OutletContent />
@@ -102,7 +110,7 @@ function TrocaSenhaObrigatoria() {
             value={nova}
             onChange={(e) => setNova(e.target.value)}
             placeholder="mínimo de 8 caracteres"
-            className="w-full rounded-lg border border-line bg-surface px-3 py-2.5 text-sm text-content placeholder:text-content-muted transition-all focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30"
+            className="w-full rounded-lg border border-line bg-surface px-3 py-2.5 text-sm text-content placeholder:text-content-muted transition-all focus:border-primary focus:ring-2 focus:ring-primary/30"
           />
         </label>
         <label className="block">
@@ -115,7 +123,7 @@ function TrocaSenhaObrigatoria() {
             value={confirma}
             onChange={(e) => setConfirma(e.target.value)}
             placeholder="repita a senha"
-            className="w-full rounded-lg border border-line bg-surface px-3 py-2.5 text-sm text-content placeholder:text-content-muted transition-all focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30"
+            className="w-full rounded-lg border border-line bg-surface px-3 py-2.5 text-sm text-content placeholder:text-content-muted transition-all focus:border-primary focus:ring-2 focus:ring-primary/30"
           />
         </label>
 

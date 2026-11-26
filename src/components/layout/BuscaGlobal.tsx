@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { Boxes, Inbox, Package, Search, Users } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { lerColecao } from '../../data/repository'
+import { useDialogoFoco } from '../../lib/dialogo'
 import { podeAcessarRota } from '../../lib/permissions'
 import { ROTAS_NAVEGACAO } from '../../lib/rotas'
 import { useAuthStore } from '../../store/auth'
@@ -29,6 +30,7 @@ export function BuscaGlobal() {
   const [abertoAnterior, setAbertoAnterior] = useState(aberto)
   const [termoAnterior, setTermoAnterior] = useState(termo)
   const listaRef = useRef<HTMLDivElement>(null)
+  const caixaRef = useDialogoFoco<HTMLDivElement>(aberto, fechar)
 
   if (aberto !== abertoAnterior) {
     setAbertoAnterior(aberto)
@@ -132,9 +134,7 @@ export function BuscaGlobal() {
   }
 
   function aoTeclar(e: React.KeyboardEvent<HTMLInputElement>) {
-    if (e.key === 'Escape') {
-      fechar()
-    } else if (e.key === 'ArrowDown') {
+    if (e.key === 'ArrowDown') {
       e.preventDefault()
       setSelecionado((s) => Math.min(s + 1, Math.max(0, resultados.length - 1)))
     } else if (e.key === 'ArrowUp') {
@@ -157,9 +157,12 @@ export function BuscaGlobal() {
       role="presentation"
     >
       <div
-        className="w-full max-w-lg overflow-hidden rounded-xl border border-line bg-card shadow-2xl"
+        ref={caixaRef}
+        tabIndex={-1}
+        className="w-full max-w-lg overflow-hidden rounded-xl border border-line bg-card shadow-2xl outline-none"
         onMouseDown={(e) => e.stopPropagation()}
         role="dialog"
+        aria-modal="true"
         aria-label="Busca global"
       >
         <div className="flex items-center gap-2.5 border-b border-line px-4">
@@ -170,7 +173,7 @@ export function BuscaGlobal() {
             onChange={(e) => setTermo(e.target.value)}
             onKeyDown={aoTeclar}
             placeholder="Buscar páginas, ativos, itens…"
-            className="h-12 flex-1 bg-transparent text-sm text-content outline-none placeholder:text-content-muted"
+            className="h-12 flex-1 bg-transparent text-sm text-content placeholder:text-content-muted"
           />
           <kbd className="rounded border border-line bg-surface-2 px-1.5 py-0.5 text-[10px] font-medium text-content-muted">
             ESC

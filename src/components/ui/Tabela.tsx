@@ -41,9 +41,20 @@ export function CabecalhoTabela({
         {colunas.map((c, i) => {
           const chave = chaves ? chaves[i] : null
           const ativa = !!ord && chave !== null && chave !== undefined && ord.chave === chave
+          // O leitor de tela anuncia em qual coluna a ordenação está e para
+          // qual lado — só a coluna ativa recebe o estado.
+          const estadoOrdenacao = !aoOrdenar || !chave
+            ? undefined
+            : ativa
+              ? ord?.direcao === 'asc'
+                ? 'ascending'
+                : 'descending'
+              : 'none'
           return (
             <th
               key={c}
+              scope="col"
+              aria-sort={estadoOrdenacao}
               className={cn(
                 'whitespace-nowrap px-4 py-3 text-xs font-semibold uppercase tracking-wide text-content-muted',
                 classes?.[i],

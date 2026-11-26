@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useId, useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { CheckCheck, Printer, Search, X } from 'lucide-react'
 import { Botao } from '../../components/ui/Botao'
 import { EstadoVazio } from '../../components/ui/EstadoVazio'
+import { useDialogoFoco } from '../../lib/dialogo'
 import { conteudoQRAtivo, urlQRCode } from '../../lib/codes'
 import type { Ativo } from '../../types'
 
@@ -17,6 +18,8 @@ export function EtiquetasModal({
 }) {
   const [busca, setBusca] = useState('')
   const [selecionados, setSelecionados] = useState<string[]>([])
+  const tituloId = useId()
+  const caixaRef = useDialogoFoco<HTMLDivElement>(aberto, aoFechar)
 
   const [abertoAnterior, setAbertoAnterior] = useState(aberto)
   if (aberto !== abertoAnterior) {
@@ -26,15 +29,6 @@ export function EtiquetasModal({
       setSelecionados([])
     }
   }
-
-  useEffect(() => {
-    if (!aberto) return
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') aoFechar()
-    }
-    document.addEventListener('keydown', onKey)
-    return () => document.removeEventListener('keydown', onKey)
-  }, [aberto, aoFechar])
 
   const filtrados = useMemo(() => {
     const termo = busca.trim().toLowerCase()
@@ -75,17 +69,27 @@ export function EtiquetasModal({
   if (!aberto) return null
 
   return createPortal(
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4" role="dialog" aria-modal="true">
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center p-4"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby={tituloId}
+    >
       <div
         className="anim-fade-in absolute inset-0 bg-black/50 backdrop-blur-sm etiqueta-overlay"
         onClick={aoFechar}
       />
-      <div className="anim-scale-in etiqueta-caixa relative z-10 flex max-h-[90vh] w-full max-w-3xl flex-col rounded-xl bg-surface shadow-2xl">
+      <div
+        ref={caixaRef}
+        tabIndex={-1}
+        className="anim-scale-in etiqueta-caixa relative z-10 flex max-h-[90vh] w-full max-w-3xl flex-col rounded-xl bg-surface shadow-2xl outline-none"
+      >
         <div className="etiqueta-topo flex items-center justify-between border-b border-line px-5 py-4">
-          <h2 className="text-base font-semibold text-content">
+          <h2 id={tituloId} className="text-base font-semibold text-content">
             Etiquetas com QR Code ({selecionados.length} selecionada{selecionados.length === 1 ? '' : 's'})
           </h2>
           <button
+            type="button"
             onClick={aoFechar}
             className="rounded-lg p-1 text-content-muted transition-colors hover:bg-surface-2 hover:text-content"
             aria-label="Fechar"
@@ -106,7 +110,7 @@ export function EtiquetasModal({
                   value={busca}
                   onChange={(e) => setBusca(e.target.value)}
                   placeholder="Buscar ativo para etiqueta…"
-                  className="h-9 w-full rounded-lg border border-line bg-surface pl-8 pr-3 text-sm text-content placeholder:text-content-muted focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30"
+                  className="h-9 w-full rounded-lg border border-line bg-surface pl-8 pr-3 text-sm text-content placeholder:text-content-muted focus:border-primary focus:ring-2 focus:ring-primary/30"
                 />
               </div>
               <Botao tamanho="sm" variante="secundario" onClick={marcarFiltrados}>

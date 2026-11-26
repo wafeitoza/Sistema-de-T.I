@@ -1,0 +1,93 @@
+import { useEffect, useRef, useState } from 'react'
+
+/** Elementos que participam da ordem natural de tabulação. */
+const FOCAVEIS =
+  'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'
+
+/**
+ * Diálogos abertos, do mais antigo para o mais recente. Só o último responde a
+ * Esc/Tab — se a busca global abrir por cima de um modal, fechar com Esc não
+ * fecha os dois de uma vez.
+ */
+const pilha: HTMLElement[] = []
+
+/**
+ * Prende o foco dentro de um diálogo enquanto ele está aberto e devolve o foco
+ * ao gatilho ao fechar.
+ *
+ * - Entra no diálogo só se ninguém dentro dele já tiver foco (preserva o
+ *   `autoFocus` de campos de busca, por exemplo).
+ * - Tab/Shift+Tab circulam apenas pelos controles visíveis do diálogo.
+ * - Esc chama `aoFechar`, quando o diálogo é o do topo da pilha.
+ *
+ * Devolve um *callback ref* para pôr no contêiner do diálogo — assim o foco
+ * funciona mesmo quando o conteúdo do modal chega depois de ele abrir.
+ */
+export function useDialogoFoco<T extends HTMLElement>(
+  aberto: boolean,
+  aoFechar?: () => void,
+) {
+  const [caixa, setCaixa] = useState<T | null>(null)
+  const fecharRef = useRef(aoFechar)
+  fecharRef.current = aoFechar
+
+  useEffect(() => {
+    if (!aberto || !caixa) return
+
+    const anterior =
+      document.activeElement instanceof HTMLElement ? document.activeElement : null
+
+    pilha.push(caixa)
+    if (!caixa.contains(document.activeElement)) caixa.focus()
+
+    const focaveis = () =>
+      Array.from(caixa.querySelectorAll<HTMLElement>(FOCAVEIS)).filter(
+        (el) => el.offsetParent !== null,
+      )
+
+    function aoTeclar(e: KeyboardEvent) {
+      if (pilha[pilha.length - 1] !== caixa) return
+
+      if (e.key === 'Escape') {
+        e.preventDefault()
+        fecharRef.current?.()
+        return
+      }
+      if (e.key !== 'Tab') return
+
+      const lista = focaveis()
+      if (lista.length === 0) {
+        e.preventDefault()
+        caixa.focus()
+        return
+      }
+
+      const primeiro = lista[0]
+      const ultimo = lista[lista.length - 1]
+      const atual = document.activeElement
+
+      if (atual === caixa || !caixa.contains(atual)) {
+        e.preventDefault()
+        ;(e.shiftKey ? ultimo : primeiro).focus()
+      } else if (e.shiftKey && atual === primeiro) {
+        e.preventDefault()
+        ultimo.focus()
+      } else if (!e.shiftKey && atual === ultimo) {
+        e.preventDefault()
+        primeiro.focus()
+      }
+    }
+
+    document.addEventListener('keydown', aoTeclar)
+    return () => {
+      document.removeEventListener('keydown', aoTeclar)
+      const indice = pilha.lastIndexOf(caixa)
+      if (indice >= 0) pilha.splice(indice, 1)
+      if (anterior && document.contains(anterior)) {
+        anterior.focus({ preventScroll: true })
+      }
+    }
+  }, [aberto, caixa])
+
+  return setCaixa
+}

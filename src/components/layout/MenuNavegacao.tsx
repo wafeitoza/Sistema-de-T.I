@@ -1,7 +1,7 @@
-import { useEffect } from 'react'
 import { NavLink } from 'react-router-dom'
 import { LogOut, Moon, Sun, X } from 'lucide-react'
 import { cn } from '../../lib/cn'
+import { useDialogoFoco } from '../../lib/dialogo'
 import { podeAcessarRota } from '../../lib/permissions'
 import { ROTAS_NAVEGACAO, type SecaoNav } from '../../lib/rotas'
 import { Avatar } from '../ui/Avatar'
@@ -28,15 +28,7 @@ export function MenuNavegacao() {
   const alternarTema = useUiStore((s) => s.alternarTema)
   const aberto = useUiStore((s) => s.sidebarAberta)
   const alternar = useUiStore((s) => s.alternarSidebar)
-
-  useEffect(() => {
-    if (!aberto) return
-    const aoTeclar = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') alternar()
-    }
-    document.addEventListener('keydown', aoTeclar)
-    return () => document.removeEventListener('keydown', aoTeclar)
-  }, [aberto, alternar])
+  const caixaRef = useDialogoFoco<HTMLDivElement>(aberto, alternar)
 
   if (!usuario || !aberto) return null
   const perfil: Perfil = usuario.perfil
@@ -53,7 +45,11 @@ export function MenuNavegacao() {
         onClick={alternar}
         aria-hidden
       />
-      <div className="anim-scale-in relative z-10 flex max-h-[90vh] w-full max-w-lg flex-col overflow-hidden rounded-xl bg-card shadow-2xl">
+      <div
+        ref={caixaRef}
+        tabIndex={-1}
+        className="anim-scale-in relative z-10 flex max-h-[90vh] w-full max-w-lg flex-col overflow-hidden rounded-xl bg-card shadow-2xl outline-none"
+      >
         <div className="flex items-center justify-between border-b border-line px-5 py-4">
           <div className="group flex items-center gap-2.5">
             {/* Mesmo avatar do favicon e da tela de login, para as três

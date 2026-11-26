@@ -1,8 +1,9 @@
-import { useEffect, useMemo } from 'react'
+import { useId, useMemo } from 'react'
 import { createPortal } from 'react-dom'
 import { FileSignature, Printer, ShieldCheck, X } from 'lucide-react'
 import { Badge } from '../../components/ui/Badge'
 import { Botao } from '../../components/ui/Botao'
+import { useDialogoFoco } from '../../lib/dialogo'
 import { acharTermoDoEmprestimo, conteudoTermoEmprestimo, dadosTermoDeEmprestimo } from '../../lib/termos'
 import { useTermosStore } from '../../store/termos'
 import { useUiStore } from '../../store/ui'
@@ -35,6 +36,8 @@ export function TermoEmprestimoModal({
   const termos = useTermosStore((s) => s.termos)
   const criar = useTermosStore((s) => s.criar)
   const notificar = useUiStore((s) => s.notificar)
+  const tituloId = useId()
+  const caixaRef = useDialogoFoco<HTMLDivElement>(aberto, aoFechar)
 
   const dados = useMemo(
     () => (emprestimo ? dadosTermoDeEmprestimo(emprestimo, ativo) : null),
@@ -48,15 +51,6 @@ export function TermoEmprestimoModal({
     () => (emprestimo ? acharTermoDoEmprestimo(termos, emprestimo, ativo) : undefined),
     [termos, emprestimo, ativo],
   )
-
-  useEffect(() => {
-    if (!aberto) return
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') aoFechar()
-    }
-    document.addEventListener('keydown', onKey)
-    return () => document.removeEventListener('keydown', onKey)
-  }, [aberto, aoFechar])
 
   async function gerar() {
     if (!emprestimo || !dados) return
@@ -85,21 +79,26 @@ export function TermoEmprestimoModal({
       className="fixed inset-0 z-50 flex items-center justify-center p-4"
       role="dialog"
       aria-modal="true"
-      aria-label="Termo de responsabilidade"
+      aria-labelledby={tituloId}
     >
       <div
         className="anim-fade-in absolute inset-0 bg-black/50 backdrop-blur-sm termo-overlay"
         onClick={aoFechar}
       />
-      <div className="anim-scale-in termo-caixa relative z-10 flex max-h-[90vh] w-full max-w-2xl flex-col rounded-xl bg-surface shadow-2xl">
+      <div
+        ref={caixaRef}
+        tabIndex={-1}
+        className="anim-scale-in termo-caixa relative z-10 flex max-h-[90vh] w-full max-w-2xl flex-col rounded-xl bg-surface shadow-2xl outline-none"
+      >
         <div className="termo-topo flex items-center justify-between border-b border-line px-5 py-4">
           <div className="flex items-center gap-2">
             <FileSignature size={18} className="text-primary" />
-            <h2 className="text-base font-semibold text-content">
+            <h2 id={tituloId} className="text-base font-semibold text-content">
               Termo de responsabilidade — {emprestimo.id}
             </h2>
           </div>
           <button
+            type="button"
             onClick={aoFechar}
             className="rounded-lg p-1 text-content-muted transition-colors hover:bg-surface-2 hover:text-content"
             aria-label="Fechar"

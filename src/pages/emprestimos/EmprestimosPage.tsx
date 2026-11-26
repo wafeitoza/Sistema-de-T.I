@@ -5,6 +5,7 @@ import { Botao } from '../../components/ui/Botao'
 import { TituloSecao } from '../../components/ui/Card'
 import { AreaTexto } from '../../components/ui/Campos'
 import { EstadoVazio } from '../../components/ui/EstadoVazio'
+import { FiltroChip } from '../../components/ui/FiltroChip'
 import { Modal } from '../../components/ui/Modal'
 import { Paginacao } from '../../components/ui/Paginacao'
 import { Resumo } from '../../components/ui/Resumo'
@@ -126,31 +127,16 @@ export function EmprestimosPage() {
             value={busca}
             onChange={(e) => setBusca(e.target.value)}
             placeholder="Buscar por funcionário, equipamento, setor ou ID…"
-            className="w-full rounded-lg border border-line bg-surface py-2 pl-9 pr-3 text-sm text-content placeholder:text-content-muted focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30"
+            className="w-full rounded-lg border border-line bg-surface py-2 pl-9 pr-3 text-sm text-content placeholder:text-content-muted focus:border-primary focus:ring-2 focus:ring-primary/30"
           />
         </div>
-        <button
-          onClick={() => setFiltro('')}
-          className={`rounded-full px-3 py-1.5 text-xs font-medium ${
-            filtro === ''
-              ? 'bg-surface-3 text-content'
-              : 'border border-line bg-surface text-content-muted'
-          }`}
-        >
+        <FiltroChip ativo={filtro === ''} onClick={() => setFiltro('')}>
           Todos
-        </button>
+        </FiltroChip>
         {FILTROS.map((f) => (
-          <button
-            key={f}
-            onClick={() => setFiltro(f)}
-            className={`rounded-full px-3 py-1.5 text-xs font-medium ${
-              filtro === f
-                ? 'bg-surface-3 text-content'
-                : 'border border-line bg-surface text-content-muted'
-            }`}
-          >
+          <FiltroChip key={f} ativo={filtro === f} onClick={() => setFiltro(f)}>
             {f}
-          </button>
+          </FiltroChip>
         ))}
       </div>
 

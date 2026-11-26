@@ -132,6 +132,54 @@ const ORDEM_STATUS_CHAMADO: Record<StatusChamado, number> = {
   Cancelado: 4,
 }
 
+/**
+ * Item da faixa "Precisa de atenção" — o que está urgentemente errado,
+ * já com o link para a lista filtrada.
+ */
+function ItemAtencao({
+  icone,
+  rotulo,
+  quantidade,
+  detalhe,
+  para,
+  tom,
+}: {
+  icone: React.ReactNode
+  rotulo: string
+  quantidade: number
+  detalhe: string
+  para: string
+  tom: 'danger' | 'warning'
+}) {
+  return (
+    <Link
+      to={para}
+      className="group flex items-center gap-3 rounded-xl border border-line bg-card px-4 py-3 transition-colors hover:border-primary/40 hover:bg-surface-2"
+    >
+      <span
+        className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${
+          tom === 'danger' ? 'bg-danger/15 text-danger' : 'bg-warning/15 text-warning'
+        }`}
+      >
+        {icone}
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="flex items-baseline gap-2">
+          <span className="num text-lg font-semibold leading-none text-content">
+            {quantidade}
+          </span>
+          <span className="truncate text-sm font-medium text-content">{rotulo}</span>
+        </span>
+        <span className="mt-0.5 block truncate text-xs text-content-muted">{detalhe}</span>
+      </span>
+      <ArrowRight
+        size={15}
+        className="shrink-0 text-content-muted transition-transform group-hover:translate-x-0.5 group-hover:text-content"
+      />
+    </Link>
+  )
+}
+
 function CardChamado({ chamado, para }: { chamado: Chamado; para?: string }) {
   const conteudo = (
     <Card className="h-full p-4">
@@ -205,6 +253,42 @@ export function DashboardPage() {
 
   const verSolicitacoes = usuario && podeAcessarRota('/solicitacoes', usuario.perfil)
   const edita = usuario ? podeEditar(usuario.perfil) : false
+
+  // A faixa de atenção só aparece quando há algo concreto a fazer — e só
+  // mostra o que o perfil atual pode acessar.
+  const itensAtencao = [
+    chamadosCriticos.length > 0 && verFilaChamados
+      ? {
+          icone: <LifeBuoy size={16} />,
+          rotulo: 'chamado(s) crítico(s)',
+          quantidade: chamadosCriticos.length,
+          detalhe: 'Prioridade máxima na fila de atendimento',
+          para: '/chamados?status=Aberto',
+          tom: 'danger' as const,
+        }
+      : null,
+    itensRisco.length > 0
+      ? {
+          icone: <Package size={16} />,
+          rotulo: 'item(ns) de estoque em risco',
+          quantidade: itensRisco.length,
+          detalhe: 'No limite ou abaixo do mínimo cadastrado',
+          para: '/estoque?risco=1',
+          tom: 'warning' as const,
+        }
+      : null,
+    manutencoesProximas.length > 0
+      ? {
+          icone: <Wrench size={16} />,
+          rotulo: 'manutenção(ões) vencendo',
+          quantidade: manutencoesProximas.length,
+          detalhe: 'Agendadas para os próximos 5 dias',
+          para: '/manutencao?urgente=1',
+          tom: 'warning' as const,
+        }
+      : null,
+  ].filter((i): i is NonNullable<typeof i> => i !== null)
+
   const [dataExtenso] = useState(() => {
     const d = new Date().toLocaleDateString('pt-BR', {
       weekday: 'long',
@@ -263,6 +347,27 @@ export function DashboardPage() {
           </div>
         </div>
       </section>
+
+      {/* Faixa de atenção: o que está urgentemente errado vem antes das
+          métricas. Cada item leva à lista já filtrada. */}
+      {itensAtencao.length > 0 && (
+        <section aria-labelledby="titulo-atencao">
+          <div className="mb-2.5 flex items-center gap-2">
+            <AlertTriangle size={15} className="text-danger" />
+            <h2
+              id="titulo-atencao"
+              className="text-[11px] font-semibold uppercase tracking-[0.1em] text-content-muted"
+            >
+              Precisa de atenção
+            </h2>
+          </div>
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+            {itensAtencao.map((i) => (
+              <ItemAtencao key={i.rotulo} {...i} />
+            ))}
+          </div>
+        </section>
+      )}
 
       {/* 5 métricas para Admin/Gerente (com solicitações); 4 para os
           demais — a grade de 5 no xl deixa o espaço final vazio sem quebrar. */}

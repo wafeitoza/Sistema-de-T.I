@@ -1,10 +1,12 @@
 import { useMemo, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import { CalendarPlus, CheckCircle2, Play, Plus, XCircle } from 'lucide-react'
 import { BadgeStatus } from '../../components/ui/Badge'
 import { Botao } from '../../components/ui/Botao'
 import { TituloSecao } from '../../components/ui/Card'
 import { AreaTexto, CampoMoeda, Entrada, Selecao } from '../../components/ui/Campos'
 import { EstadoVazio } from '../../components/ui/EstadoVazio'
+import { FiltroChip } from '../../components/ui/FiltroChip'
 import { Modal } from '../../components/ui/Modal'
 import { Paginacao } from '../../components/ui/Paginacao'
 import { Resumo } from '../../components/ui/Resumo'
@@ -13,6 +15,7 @@ import { lerColecao } from '../../data/repository'
 import { diasAte, formatarData, parseMoeda } from '../../lib/format'
 import { podeEditar } from '../../lib/permissions'
 import { ordenarPor, useOrdenacao, usePaginacao } from '../../lib/tabela'
+import { booleanoUrl } from '../../lib/url'
 import { useAtivosStore } from '../../store/ativos'
 import { useAuthStore } from '../../store/auth'
 import { useManutencoesStore } from '../../store/manutencao'
@@ -30,6 +33,9 @@ export function ManutencaoPage() {
   const editar = podeEditar(usuario?.perfil ?? 'Visualizador')
 
   const [filtro, setFiltro] = useState('')
+  // O dashboard abre a manutenção já no recorte de urgência (?urgente=1).
+  const [parametros] = useSearchParams()
+  const [somenteUrgente, setSomenteUrgente] = useState(() => booleanoUrl(parametros.get('urgente')))
   const [modalNova, setModalNova] = useState(false)
   const [paraConcluir, setParaConcluir] = useState<Manutencao | null>(null)
   const [paraCancelar, setParaCancelar] = useState<Manutencao | null>(null)
@@ -51,10 +57,19 @@ export function ManutencaoPage() {
 
   const lista = useMemo(
     () =>
-      manutencoes.filter(
-        (m) => !filtro || m.status === filtro,
-      ),
-    [manutencoes, filtro],
+      manutencoes.filter((m) => {
+        if (filtro && m.status !== filtro) return false
+        if (somenteUrgente) {
+          const d = diasAte(m.dataAgendada)
+          const urgente =
+            d !== null &&
+            d <= 5 &&
+            (m.status === 'Agendada' || m.status === 'Em Execução')
+          if (!urgente) return false
+        }
+        return true
+      }),
+    [manutencoes, filtro, somenteUrgente],
   )
 
   const pag = usePaginacao(lista.length)
@@ -146,27 +161,20 @@ export function ManutencaoPage() {
       </div>
 
       <div className="flex flex-wrap items-center gap-2">
-        <button
-          onClick={() => setFiltro('')}
-          className={`rounded-full px-3 py-1.5 text-xs font-medium ${
-            filtro === '' ? 'bg-surface-3 text-content' : 'border border-line bg-surface text-content-muted'
-          }`}
-        >
+        <FiltroChip ativo={filtro === ''} onClick={() => setFiltro('')}>
           Todas
-        </button>
+        </FiltroChip>
         {STATUS.map((s) => (
-          <button
-            key={s}
-            onClick={() => setFiltro(s)}
-            className={`rounded-full px-3 py-1.5 text-xs font-medium ${
-              filtro === s
-                ? 'bg-surface-3 text-content'
-                : 'border border-line bg-surface text-content-muted'
-            }`}
-          >
+          <FiltroChip key={s} ativo={filtro === s} onClick={() => setFiltro(s)}>
             {s}
-          </button>
+          </FiltroChip>
         ))}
+        <FiltroChip
+          ativo={somenteUrgente}
+          onClick={() => setSomenteUrgente((v) => !v)}
+        >
+          Vencendo em 5 dias
+        </FiltroChip>
       </div>
 
       {lista.length === 0 ? (

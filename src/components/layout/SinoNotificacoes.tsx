@@ -79,7 +79,7 @@ export function SinoNotificacoes() {
     <div className="relative" ref={ref}>
       <button
         onClick={() => setAberto((v) => !v)}
-        className="relative rounded-lg p-2 text-content-muted transition-all duration-200 hover:bg-surface-2 hover:text-content"
+        className="relative flex h-10 w-10 items-center justify-center rounded-lg text-content-muted transition-all duration-200 hover:bg-surface-2 hover:text-content"
         aria-label={
           naoLidas.length
             ? `Notificações — ${naoLidas.length} não lidas`
@@ -89,7 +89,7 @@ export function SinoNotificacoes() {
       >
         <Bell size={18} />
         {naoLidas.length > 0 && (
-          <span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-danger px-1 text-[10px] font-bold leading-none text-white">
+          <span className="absolute right-1 top-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-danger px-1 text-[10px] font-bold leading-none text-white">
             {naoLidas.length > 9 ? '9+' : naoLidas.length}
           </span>
         )}

@@ -306,7 +306,7 @@ export function ContagemDetalheModal({
                       step="1"
                       disabled={!aberta || !podeEditar}
                       placeholder="—"
-                      className={`h-9 w-24 rounded-lg border bg-surface px-3 text-sm focus:outline-none focus:ring-2 disabled:opacity-60 ${
+                      className={`h-9 w-24 rounded-lg border bg-surface px-3 text-sm focus:ring-2 disabled:opacity-60 ${
                         !l.valido
                           ? 'border-danger text-danger focus:ring-danger/30'
                           : 'border-line text-content focus:border-primary focus:ring-primary/30'

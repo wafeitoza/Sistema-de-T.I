@@ -351,7 +351,7 @@ export function UsuariosPage() {
           value={busca}
           onChange={(e) => setBusca(e.target.value)}
           placeholder="Buscar por nome, e-mail, setor ou perfil…"
-          className="w-full rounded-lg border border-line bg-surface py-2.5 pl-9 pr-3 text-sm text-content placeholder:text-content-muted transition-all focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30"
+          className="w-full rounded-lg border border-line bg-surface py-2.5 pl-9 pr-3 text-sm text-content placeholder:text-content-muted transition-all focus:border-primary focus:ring-2 focus:ring-primary/30"
         />
       </div>
 

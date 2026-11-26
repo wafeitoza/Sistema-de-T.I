@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import {
   ArrowDownToLine,
   ArrowUpFromLine,
@@ -12,6 +13,7 @@ import { Botao } from '../../components/ui/Botao'
 import { TituloSecao } from '../../components/ui/Card'
 import { Selecao } from '../../components/ui/Campos'
 import { EstadoVazio } from '../../components/ui/EstadoVazio'
+import { FiltroChip } from '../../components/ui/FiltroChip'
 import { Modal } from '../../components/ui/Modal'
 import { Paginacao } from '../../components/ui/Paginacao'
 import { Resumo } from '../../components/ui/Resumo'
@@ -19,6 +21,7 @@ import { Celula, CabecalhoTabela, Linha, Tabela } from '../../components/ui/Tabe
 import { CATEGORIAS_ESTOQUE } from '../../lib/codes'
 import { podeEditar } from '../../lib/permissions'
 import { ordenarPor, useOrdenacao, usePaginacao } from '../../lib/tabela'
+import { booleanoUrl } from '../../lib/url'
 import { statusEstoque, useEstoqueStore } from '../../store/estoque'
 import { useAuthStore } from '../../store/auth'
 import type { ItemEstoque } from '../../types'
@@ -31,6 +34,9 @@ export function EstoquePage() {
 
   const [busca, setBusca] = useState('')
   const [categoria, setCategoria] = useState('')
+  // O dashboard abre o estoque já no recorte de risco (?risco=1).
+  const [parametros] = useSearchParams()
+  const [somenteRisco, setSomenteRisco] = useState(() => booleanoUrl(parametros.get('risco')))
   const [modalItem, setModalItem] = useState(false)
   const [itemEdicao, setItemEdicao] = useState<ItemEstoque | null>(null)
   const [movimento, setMovimento] = useState<{
@@ -44,13 +50,14 @@ export function EstoquePage() {
     const termo = busca.trim().toLowerCase()
     return itens.filter((i) => {
       if (categoria && i.categoria !== categoria) return false
+      if (somenteRisco && statusEstoque(i) === 'Normal') return false
       if (!termo) return true
       return (
         i.codigo.toLowerCase().includes(termo) ||
         i.descricao.toLowerCase().includes(termo)
       )
     })
-  }, [itens, busca, categoria])
+  }, [itens, busca, categoria, somenteRisco])
 
   const pag = usePaginacao(filtrados.length)
   const visiveis = useMemo(
@@ -144,7 +151,7 @@ export function EstoquePage() {
             value={busca}
             onChange={(e) => setBusca(e.target.value)}
             placeholder="Buscar item…"
-            className="h-10 w-full rounded-lg border border-line bg-surface pl-9 pr-3 text-sm text-content placeholder:text-content-muted focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30"
+            className="h-10 w-full rounded-lg border border-line bg-surface pl-9 pr-3 text-sm text-content placeholder:text-content-muted focus:border-primary focus:ring-2 focus:ring-primary/30"
           />
         </div>
         <Selecao
@@ -155,6 +162,13 @@ export function EstoquePage() {
           placeholder="Todas as categorias"
           className="sm:w-56 [&_span]:hidden"
         />
+        <FiltroChip
+          ativo={somenteRisco}
+          onClick={() => setSomenteRisco((v) => !v)}
+          className="self-end"
+        >
+          Em risco{emRisco > 0 ? ` (${emRisco})` : ''}
+        </FiltroChip>
       </div>
 
       {filtrados.length === 0 ? (

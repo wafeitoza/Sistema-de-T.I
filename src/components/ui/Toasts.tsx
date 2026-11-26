@@ -26,7 +26,7 @@ export function Toasts() {
         <div
           key={t.id}
           className={cnToast(BORDAS[t.tipo])}
-          role="status"
+          role={t.tipo === 'erro' ? 'alert' : 'status'}
         >
           {ICONES[t.tipo]}
           <p className="flex-1 text-xs text-content">{t.mensagem}</p>

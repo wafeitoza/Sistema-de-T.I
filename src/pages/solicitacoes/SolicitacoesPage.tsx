@@ -14,6 +14,7 @@ import { Botao } from '../../components/ui/Botao'
 import { TituloSecao } from '../../components/ui/Card'
 import { AreaTexto } from '../../components/ui/Campos'
 import { EstadoVazio } from '../../components/ui/EstadoVazio'
+import { FiltroChip } from '../../components/ui/FiltroChip'
 import { Modal } from '../../components/ui/Modal'
 import { Paginacao } from '../../components/ui/Paginacao'
 import { Celula, CabecalhoTabela, Linha, Tabela } from '../../components/ui/Tabela'
@@ -127,24 +128,18 @@ export function SolicitacoesPage() {
 
       <div className="flex flex-wrap gap-2">
         {ABAS.map((a) => (
-          <button
-            key={a}
-            onClick={() => setAba(a)}
-            className={`flex items-center gap-1.5 rounded-full px-3 py-1.5 text-xs font-medium transition-colors ${
-              aba === a
-                ? 'bg-surface-3 text-content'
-                : 'border border-line bg-surface text-content-muted hover:text-content'
-            }`}
-          >
-            {a === 'Todas' ? 'Todas' : a}
-            <span
-              className={`rounded-full px-1.5 py-0.5 text-[10px] ${
-                aba === a ? 'bg-white/25' : 'bg-surface-3'
-              }`}
-            >
-              {contar(a)}
+          <FiltroChip key={a} ativo={aba === a} onClick={() => setAba(a)}>
+            <span className="flex items-center gap-1.5">
+              {a === 'Todas' ? 'Todas' : a}
+              <span
+                className={`rounded-full px-1.5 py-0.5 text-[10px] ${
+                  aba === a ? 'bg-white/25 text-action-text' : 'bg-surface-3'
+                }`}
+              >
+                {contar(a)}
+              </span>
             </span>
-          </button>
+          </FiltroChip>
         ))}
       </div>
 

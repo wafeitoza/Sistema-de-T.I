@@ -42,6 +42,9 @@ async function responder(cfg, google, chamador, corpo) {
   const texto = String(corpo.texto ?? '').trim()
   if (!chamadoId) return { status: 400, corpo: { erro: 'Chamado não informado' } }
   if (texto.length < 2) return { status: 400, corpo: { erro: 'Escreva a resposta' } }
+  if (texto.length > 10_000) {
+    return { status: 400, corpo: { erro: 'Resposta longa demais (máximo 10.000 caracteres)' } }
+  }
 
   const conexao = await integracaoAtiva(cfg, google)
   if (conexao?.erro) return { status: 500, corpo: { erro: conexao.erro } }
@@ -86,7 +89,7 @@ async function responder(cfg, google, chamador, corpo) {
   }
 
   const idMensagem = await geradorIds(cfg, 'CMM')()
-  await gravar(cfg, 'chamado_mensagens', {
+  const registrada = await gravar(cfg, 'chamado_mensagens', {
     id: idMensagem,
     chamado_id: chamado.id,
     direcao: 'enviada',
@@ -103,12 +106,26 @@ async function responder(cfg, google, chamador, corpo) {
     tabela: 'CHAMADOS',
     acao: 'UPDATE',
     registroId: chamado.id,
-    resultado: 'Sucesso',
+    // o e-mail saiu, mas se o histórico não registrou isso é erro de escrita
+    resultado: registrada.ok ? 'Sucesso' : 'Erro',
     campos: [{ campo: 'resposta_enviada', antes: null, depois: para }],
-    mensagem: 'Resposta enviada pelo Gmail',
+    mensagem: registrada.ok
+      ? 'Resposta enviada pelo Gmail'
+      : 'Resposta enviada pelo Gmail, mas o registro no histórico falhou',
   })
 
-  return { status: 200, corpo: { enviado: true, para } }
+  // O e-mail já foi entregue: devolver erro faria o operador reenviar e
+  // duplicar a mensagem para o solicitante. O aviso conta o que ficou faltando.
+  return {
+    status: 200,
+    corpo: registrada.ok
+      ? { enviado: true, para }
+      : {
+          enviado: true,
+          para,
+          aviso: 'A resposta foi enviada, mas não entrou no histórico do chamado. Reenvie só se precisar.',
+        },
+  }
 }
 
 export default async function handler(req, res) {
@@ -167,21 +184,41 @@ export default async function handler(req, res) {
       if (filtro.length > 300) return res.status(400).json({ erro: 'Filtro longo demais' })
       const conexao = await integracaoAtiva(cfg, google)
       if (!conexao) return res.status(400).json({ erro: 'Nenhuma caixa de e-mail conectada' })
-      await fetch(`${cfg.url}/rest/v1/integracoes?id=eq.gmail`, {
+      const filtroEfetivo = filtro || 'in:inbox newer_than:7d'
+
+      const salvo = await fetch(`${cfg.url}/rest/v1/integracoes?id=eq.gmail`, {
         method: 'PATCH',
         headers: { ...cabecalhosService(cfg), 'Content-Type': 'application/json', Prefer: 'return=minimal' },
-        body: JSON.stringify({ filtro: filtro || 'in:inbox newer_than:7d' }),
+        body: JSON.stringify({ filtro: filtroEfetivo }),
       })
+      // O PATCH era disparado sem conferência: uma falha de escrita ainda
+      // respondia 200 e gravava auditoria de "Sucesso" para algo que não
+      // aconteceu. A tela dizia "filtro salvo" e a sincronização seguia com
+      // o filtro antigo.
+      if (!salvo.ok) {
+        console.error('[api/chamados] definirFiltro', salvo.status, await lerJson(salvo))
+        await auditar(cfg, {
+          usuario: chamador.email,
+          tabela: 'INTEGRACOES',
+          acao: 'UPDATE',
+          registroId: 'gmail',
+          resultado: 'Erro',
+          campos: [{ campo: 'filtro', antes: conexao.filtro, depois: filtroEfetivo }],
+          mensagem: 'Falha ao alterar o filtro de sincronização',
+        })
+        return res.status(502).json({ erro: 'Não foi possível salvar o filtro. Tente novamente.' })
+      }
+
       await auditar(cfg, {
         usuario: chamador.email,
         tabela: 'INTEGRACOES',
         acao: 'UPDATE',
         registroId: 'gmail',
         resultado: 'Sucesso',
-        campos: [{ campo: 'filtro', antes: conexao.filtro, depois: filtro }],
+        campos: [{ campo: 'filtro', antes: conexao.filtro, depois: filtroEfetivo }],
         mensagem: 'Filtro de sincronização alterado',
       })
-      return res.status(200).json({ filtro: filtro || 'in:inbox newer_than:7d' })
+      return res.status(200).json({ filtro: filtroEfetivo })
     }
 
     if (acao === 'sincronizar') {

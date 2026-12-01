@@ -112,18 +112,30 @@ export function geradorIds(cfg, prefixo) {
   }
 }
 
+/**
+ * Insere um registro e diz **o que aconteceu**, não só se a chamada terminou.
+ *
+ * - `{ ok: true, criado: true }`  → a linha entrou agora.
+ * - `{ ok: true, criado: false }` → 409: o registro já existia (dedupe do
+ *   banco, ex.: outra sincronização concorrente criou o mesmo fio). Nada foi
+ *   gravado e o chamador **não** deve contar como importado.
+ * - `{ ok: false, criado: false }` → erro real, já logado.
+ *
+ * O 409 não pode ser tratado como sucesso: antes o chamador incrementava o
+ * contador de chamados criados e tentava anexar a mensagem a um id que não
+ * existia no banco.
+ */
 export async function gravar(cfg, tabela, registro) {
   const resposta = await fetch(`${cfg.url}/rest/v1/${tabela}`, {
     method: 'POST',
     headers: { ...cabecalhosService(cfg), 'Content-Type': 'application/json', Prefer: 'return=minimal' },
     body: JSON.stringify(registro),
   })
-  // 23505 = já importada numa passagem anterior; a dedupe é do banco
-  if (!resposta.ok && resposta.status !== 23505 && resposta.status !== 409) {
-    console.error('[api/_gmail] gravar', tabela, resposta.status, await lerJson(resposta))
-    return false
-  }
-  return true
+  if (resposta.ok) return { ok: true, criado: true }
+  // 409 = conflito de unicidade (PostgREST traduz o 23505 do Postgres)
+  if (resposta.status === 409) return { ok: true, criado: false }
+  console.error('[api/_gmail] gravar', tabela, resposta.status, await lerJson(resposta))
+  return { ok: false, criado: false }
 }
 
 /**
@@ -181,6 +193,9 @@ export async function sincronizar(cfg, google, chamador) {
   let chamadosCriados = 0
   let mensagensAnexadas = 0
   let ignoradas = 0
+  // erros reais de escrita: não são "ignorados" (que é o caso esperado de
+  // e-mail repetido ou nosso) e precisam aparecer na resposta e na auditoria
+  let falhas = 0
 
   for (const id of ids) {
     const detalhe = await chamarGmail(access, 'GET', `/messages/${id}?format=full`)
@@ -222,7 +237,12 @@ export async function sincronizar(cfg, google, chamador) {
         email_id: msg.id,
         recebido_em: recebidoEm,
       })
-      if (!gravou) {
+      if (!gravou.ok) {
+        falhas++
+        continue
+      }
+      // 409 = mensagem já gravada por uma sincronização concorrente
+      if (!gravou.criado) {
         ignoradas++
         continue
       }
@@ -230,11 +250,15 @@ export async function sincronizar(cfg, google, chamador) {
 
       // o solicitante respondeu: sai de "aguardando usuário"
       if (pai.status === 'Aguardando usuário') {
-        await fetch(`${cfg.url}/rest/v1/chamados?id=eq.${encodeURIComponent(pai.id)}`, {
+        const mudou = await fetch(`${cfg.url}/rest/v1/chamados?id=eq.${encodeURIComponent(pai.id)}`, {
           method: 'PATCH',
           headers: { ...cabecalhosService(cfg), 'Content-Type': 'application/json', Prefer: 'return=minimal' },
           body: JSON.stringify({ status: 'Em atendimento' }),
         })
+        if (!mudou.ok) {
+          console.error('[api/_gmail] status do chamado', pai.id, mudou.status)
+          falhas++
+        }
       }
       continue
     }
@@ -255,12 +279,19 @@ export async function sincronizar(cfg, google, chamador) {
       email_url: msg.threadId ? `https://mail.google.com/mail/u/0/#all/${msg.threadId}` : null,
       registrado_por: chamador.email,
     })
-    if (!criou) {
+    if (!criou.ok) {
+      falhas++
+      continue
+    }
+    // 409 = outra sincronização criou o fio primeiro. A mensagem não pode ser
+    // anexada a este id (não existe no banco); o próximo ciclo a encontra no
+    // `porFio` e anexa normalmente.
+    if (!criou.criado) {
       ignoradas++
       continue
     }
 
-    await gravar(cfg, 'chamado_mensagens', {
+    const anexou = await gravar(cfg, 'chamado_mensagens', {
       id: idMensagem,
       chamado_id: idChamado,
       direcao: 'recebida',
@@ -271,6 +302,12 @@ export async function sincronizar(cfg, google, chamador) {
       email_id: msg.id,
       recebido_em: recebidoEm,
     })
+    if (!anexou.ok) {
+      // o chamado já existe (com o corpo em `descricao`), mas o histórico da
+      // conversa ficou sem esta mensagem — não esconder isso do operador
+      console.error('[api/_gmail] mensagem inicial do chamado', idChamado, 'não gravada')
+      falhas++
+    }
 
     porFio.set(msg.threadId, { id: idChamado, status: 'Aberto', solicitante: emailRemetente })
     chamadosCriados++
@@ -280,6 +317,8 @@ export async function sincronizar(cfg, google, chamador) {
     method: 'PATCH',
     headers: { ...cabecalhosService(cfg), 'Content-Type': 'application/json', Prefer: 'return=minimal' },
     body: JSON.stringify({ ultima_sincronizacao: new Date().toISOString() }),
+  }).then((r) => {
+    if (!r.ok) console.error('[api/_gmail] ultima_sincronizacao', r.status)
   })
 
   await auditar(cfg, {
@@ -287,14 +326,21 @@ export async function sincronizar(cfg, google, chamador) {
     tabela: 'CHAMADOS',
     acao: 'IMPORT',
     registroId: 'sincronização gmail',
-    resultado: 'Sucesso',
+    // falha de escrita é erro, não sucesso com número menor
+    resultado: falhas > 0 ? 'Erro' : 'Sucesso',
     campos: [
       { campo: 'chamados_criados', antes: null, depois: chamadosCriados },
       { campo: 'mensagens_anexadas', antes: null, depois: mensagensAnexadas },
       { campo: 'ignoradas', antes: null, depois: ignoradas },
+      { campo: 'falhas', antes: null, depois: falhas },
     ],
-    mensagem: `Sincronização do Gmail: ${chamadosCriados} chamado(s), ${mensagensAnexadas} mensagem(ns)`,
+    mensagem:
+      `Sincronização do Gmail: ${chamadosCriados} chamado(s), ${mensagensAnexadas} mensagem(ns)` +
+      (falhas > 0 ? `, ${falhas} falha(s) de escrita` : ''),
   })
 
-  return { status: 200, corpo: { chamadosCriados, mensagensAnexadas, ignoradas, filtro: conexao.filtro } }
+  return {
+    status: 200,
+    corpo: { chamadosCriados, mensagensAnexadas, ignoradas, falhas, filtro: conexao.filtro },
+  }
 }

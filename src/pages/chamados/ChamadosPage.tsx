@@ -140,10 +140,15 @@ export function ChamadosPage() {
       return
     }
     const d = r.dados ?? {}
-    notificar(
-      d.chamadosCriados ? 'sucesso' : 'info',
-      `Sincronização: ${d.chamadosCriados ?? 0} chamado(s) novo(s), ${d.mensagensAnexadas ?? 0} mensagem(ns) anexada(s).`,
-    )
+    const criados = Number(d.chamadosCriados ?? 0)
+    const anexadas = Number(d.mensagensAnexadas ?? 0)
+    const falhas = Number(d.falhas ?? 0)
+    const resumo = `Sincronização: ${criados} chamado(s) novo(s), ${anexadas} mensagem(ns) anexada(s).`
+    if (falhas > 0) {
+      notificar('erro', `${resumo} ${falhas} item(ns) não puderam ser gravados — veja a auditoria.`)
+    } else {
+      notificar(criados ? 'sucesso' : 'info', resumo)
+    }
     useChamadosStore.getState().recarregar()
   }
 

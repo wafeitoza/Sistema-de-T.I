@@ -92,7 +92,11 @@ export function ChamadoDetalheModal({
       recebidoEm: new Date().toISOString(),
       criadoEm: new Date().toISOString(),
     })
-    notificar('sucesso', `Resposta enviada para ${chamado.solicitante}.`)
+    // o servidor devolve `aviso` quando o e-mail saiu mas o histórico não
+    // registrou — o operador precisa saber que só metade aconteceu
+    const aviso = typeof r.dados?.aviso === 'string' ? r.dados.aviso : null
+    if (aviso) notificar('erro', aviso)
+    else notificar('sucesso', `Resposta enviada para ${chamado.solicitante}.`)
     setResposta('')
   }
 

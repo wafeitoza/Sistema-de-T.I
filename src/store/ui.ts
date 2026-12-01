@@ -64,6 +64,10 @@ export const useUiStore = create<UiState>((set) => ({
   notificar: (tipo, mensagem) => {
     const id = proximoId++
     set((state) => ({ toasts: [...state.toasts, { id, tipo, mensagem }] }))
+    // Erro fica na tela até ser fechado: 4 s não dão tempo de ler "sessão
+    // expirada — CHAMADOS não foi salvo", e o toast é o único aviso de que a
+    // alteração não chegou ao servidor.
+    if (tipo === 'erro') return
     setTimeout(() => {
       set((state) => ({ toasts: state.toasts.filter((t) => t.id !== id) }))
     }, 4000)

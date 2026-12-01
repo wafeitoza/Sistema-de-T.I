@@ -14,6 +14,7 @@ export function Header() {
   const tema = useUiStore((s) => s.tema)
   const alternarTema = useUiStore((s) => s.alternarTema)
   const alternarSidebar = useUiStore((s) => s.alternarSidebar)
+  const sidebarAberta = useUiStore((s) => s.sidebarAberta)
   const alternarBusca = useUiStore((s) => s.alternarBusca)
   const telaCheia = useUiStore((s) => s.telaCheia)
   const alternarTelaCheia = useUiStore((s) => s.alternarTelaCheia)
@@ -58,8 +59,10 @@ export function Header() {
       <div className="flex min-w-0 items-center gap-3">
         <button
           onClick={alternarSidebar}
-          className="flex h-10 w-10 items-center justify-center rounded-lg text-content-muted transition-all duration-200 hover:bg-surface-2 hover:text-content hover:shadow-md active:scale-90"
-          aria-label="Abrir menu"
+          className="flex h-10 w-10 items-center justify-center rounded-lg text-content-muted transition-[color,background-color,box-shadow,transform] duration-200 hover:bg-surface-2 hover:text-content hover:shadow-md active:scale-90"
+          aria-label={sidebarAberta ? 'Fechar menu' : 'Abrir menu'}
+          aria-expanded={sidebarAberta}
+          aria-controls="menu-navegacao"
           title="Menu"
         >
           <Menu size={18} />

@@ -1,7 +1,7 @@
 import { NavLink } from 'react-router-dom'
 import { LogOut, Moon, Sun, X } from 'lucide-react'
 import { cn } from '../../lib/cn'
-import { useDialogoFoco } from '../../lib/dialogo'
+import { useDialogoFoco, usePresenca, useTravaScroll } from '../../lib/dialogo'
 import { podeAcessarRota } from '../../lib/permissions'
 import { ROTAS_NAVEGACAO, type SecaoNav } from '../../lib/rotas'
 import { Avatar } from '../ui/Avatar'
@@ -28,27 +28,44 @@ export function MenuNavegacao() {
   const alternarTema = useUiStore((s) => s.alternarTema)
   const aberto = useUiStore((s) => s.sidebarAberta)
   const alternar = useUiStore((s) => s.alternarSidebar)
-  const caixaRef = useDialogoFoco<HTMLDivElement>(aberto, alternar)
+  const montado = usePresenca(aberto)
+  useTravaScroll(aberto)
 
-  if (!usuario || !aberto) return null
+  // `alternar` é um toggle: usá-lo no X/fundo durante o fade de saída
+  // reabriria o menu. `fechar` só age enquanto ele está realmente aberto.
+  const fechar = () => {
+    if (aberto) alternar()
+  }
+  // O foco volta ao gatilho assim que `aberto` cai — não espera o fade.
+  const caixaRef = useDialogoFoco<HTMLDivElement>(aberto, fechar)
+
+  if (!usuario || !montado) return null
   const perfil: Perfil = usuario.perfil
+  const saindo = !aberto
 
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center p-4 print:hidden"
+      id="menu-navegacao"
       role="dialog"
       aria-modal="true"
       aria-label="Menu do sistema"
     >
       <div
-        className="anim-fade-in absolute inset-0 bg-black/50 backdrop-blur-sm"
-        onClick={alternar}
+        className={cn(
+          'absolute inset-0 bg-black/50 backdrop-blur-sm',
+          saindo ? 'anim-fade-out' : 'anim-fade-in',
+        )}
+        onClick={fechar}
         aria-hidden
       />
       <div
         ref={caixaRef}
         tabIndex={-1}
-        className="anim-scale-in relative z-10 flex max-h-[90vh] w-full max-w-lg flex-col overflow-hidden rounded-xl bg-card shadow-2xl outline-none"
+        className={cn(
+          'relative z-10 flex max-h-[90vh] w-full max-w-lg flex-col overflow-hidden rounded-xl bg-card shadow-2xl outline-none',
+          saindo ? 'anim-scale-out' : 'anim-scale-in',
+        )}
       >
         <div className="flex items-center justify-between border-b border-line px-5 py-4">
           <div className="group flex items-center gap-2.5">
@@ -76,7 +93,7 @@ export function MenuNavegacao() {
             </div>
           </div>
           <button
-            onClick={alternar}
+            onClick={fechar}
             className="rounded-lg p-1.5 text-content-muted transition-colors hover:bg-surface-2 hover:text-content"
             aria-label="Fechar menu"
           >
@@ -101,7 +118,7 @@ export function MenuNavegacao() {
                       key={l.para}
                       to={l.para}
                       end={l.para === '/'}
-                      onClick={alternar}
+                      onClick={fechar}
                       className={({ isActive }) =>
                         cn(
                           'group flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all duration-200 active:scale-[0.98]',

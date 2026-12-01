@@ -91,3 +91,67 @@ export function useDialogoFoco<T extends HTMLElement>(
 
   return setCaixa
 }
+
+/** Duração da animação de saída dos diálogos — casada com `.anim-*-out`. */
+const DURACAO_SAIDA = 180
+
+/**
+ * Mantém o diálogo montado por mais uns instantes depois que `aberto` vira
+ * `false`, para a animação de fade terminar. Quem decide o que aparece na tela
+ * é `aberto`; o valor devolvido só controla a montagem.
+ *
+ * Com `prefers-reduced-motion` a desmontagem é imediata (o CSS já zera a animação,
+ * mas não faria sentido esperar 180ms por um fade que não acontece).
+ */
+export function usePresenca(aberto: boolean) {
+  const [montado, setMontado] = useState(aberto)
+
+  useEffect(() => {
+    if (aberto) {
+      setMontado(true)
+      return
+    }
+    if (!montado) return
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      setMontado(false)
+      return
+    }
+    const id = window.setTimeout(() => setMontado(false), DURACAO_SAIDA)
+    return () => window.clearTimeout(id)
+  }, [aberto, montado])
+
+  return montado
+}
+
+let travamentos = 0
+let overflowAnterior = ''
+let paddingAnterior = ''
+
+/**
+ * Trava o scroll da página enquanto um diálogo está aberto. O padding
+ * compensa a barra de rolagem que some, para o conteúdo não dar um pulo
+ * lateral. A contagem lida com dois diálogos abertos ao mesmo tempo.
+ */
+export function useTravaScroll(ativo: boolean) {
+  useEffect(() => {
+    if (!ativo) return
+
+    if (travamentos === 0) {
+      const body = document.body
+      overflowAnterior = body.style.overflow
+      paddingAnterior = body.style.paddingRight
+      const barra = window.innerWidth - document.documentElement.clientWidth
+      body.style.overflow = 'hidden'
+      if (barra > 0) body.style.paddingRight = `${barra}px`
+    }
+    travamentos += 1
+
+    return () => {
+      travamentos -= 1
+      if (travamentos === 0) {
+        document.body.style.overflow = overflowAnterior
+        document.body.style.paddingRight = paddingAnterior
+      }
+    }
+  }, [ativo])
+}

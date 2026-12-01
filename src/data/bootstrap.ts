@@ -1,5 +1,5 @@
 import { useUiStore } from '../store/ui'
-import { carregarTudo } from './api'
+import { carregarTudo, LIMITE_LEITURA } from './api'
 import { sessaoAtual } from './auth'
 import { modoSupabase } from './client'
 import { carregarSequencia, gravarEspelho, prepararBlocos } from './repository'
@@ -30,8 +30,10 @@ export async function iniciar(): Promise<void> {
   await baixarDados()
 }
 
+let avisouTruncamento = false
+
 /**
- * Baixa as 14 coleções + sequências para o espelho e re-sincroniza os stores
+ * Baixa as 16 coleções + sequências para o espelho e re-sincroniza os stores
  * (necessário quando isso acontece depois do App já estar montado).
  * Devolve `false` se alguma coleção falhou.
  */
@@ -39,7 +41,7 @@ export async function baixarDados(): Promise<boolean> {
   if (!modoSupabase) return true
 
   try {
-    const { colecoes, sequencias, falhas } = await carregarTudo()
+    const { colecoes, sequencias, falhas, truncadas } = await carregarTudo()
     for (const [colecao, dados] of Object.entries(colecoes)) {
       gravarEspelho(colecao, dados)
     }
@@ -56,6 +58,17 @@ export async function baixarDados(): Promise<boolean> {
     if (falhas.length) {
       avisar(`Falha ao carregar do servidor: ${falhas.join(' · ')}`)
       return false
+    }
+    // Truncamento silencioso é pior que erro: a tela mostra a lista "cheia" e
+    // o operador não sabe que existem registros além do teto de leitura.
+    // Avisa uma vez por sessão — `baixarDados` roda de novo a cada volta de
+    // aba e um toast persistente a cada 30 s viraria ruído.
+    if (truncadas.length && !avisouTruncamento) {
+      avisouTruncamento = true
+      avisar(
+        `Algumas tabelas passaram de ${LIMITE_LEITURA} registros e podem estar incompletas: ` +
+          `${truncadas.join(', ')}. Avise o suporte.`,
+      )
     }
     return true
   } catch (erro) {

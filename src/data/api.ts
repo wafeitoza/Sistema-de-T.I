@@ -56,6 +56,9 @@ export const NOMES_SEQUENCIA: readonly string[] = [
 /** Tamanho do bloco reservado por vez (50 IDs por chamada ao servidor). */
 export const TAMANHO_BLOCO = 50
 
+/** Teto de linhas por tabela na leitura inicial (padrão do PostgREST). */
+export const LIMITE_LEITURA = 1000
+
 /** Colunas `numeric` do Postgres voltam como string ("5490.00"). */
 const CAMPOS_NUMERICOS = new Set(['valorAquisicao', 'precoUnitario', 'custo'])
 
@@ -196,23 +199,30 @@ export async function carregarTudo(): Promise<{
   colecoes: Record<string, unknown[]>
   sequencias: Record<string, number>
   falhas: string[]
+  /** Tabelas que bateram no teto de leitura (podem ter ficado linhas de fora). */
+  truncadas: string[]
 }> {
   const db = cliente()
   const falhas: string[] = []
+  const truncadas: string[] = []
 
   const leituras = await Promise.allSettled(
     Object.entries(DEFINICOES).map(async ([colecao, def]) => {
       let consulta = db
         .from(def.tabela)
         .select(def.modo === 'contagens' ? '*, contagem_itens(*)' : '*')
-      if (def.modo === 'append') consulta = consulta.order('data_hora', { ascending: false }).limit(1000)
-      const { data, error } = await consulta
+      // `order` antes do `limit`: sem ordem definida, "as 1000 primeiras" é um
+      // subconjunto arbitrário — e diferente a cada recarga. 1000 é o teto do
+      // PostgREST; declarar aqui evita depender da configuração do projeto.
+      consulta =
+        def.modo === 'append'
+          ? consulta.order('data_hora', { ascending: false })
+          : consulta.order(def.chave)
+      const { data, error } = await consulta.limit(LIMITE_LEITURA)
       if (error) throw new Error(`${def.tabela}: ${error.message}`)
       // cast via unknown: o parser de tipos do supabase não entende "*, contagem_itens(*)"
       const linhas = (data ?? []) as unknown as Linha[]
-      if (linhas.length >= 1000) {
-        console.warn(`[supabase] ${def.tabela} retornou ${linhas.length} linhas (possível truncamento)`)
-      }
+      if (linhas.length >= LIMITE_LEITURA) truncadas.push(def.tabela)
       return [colecao, linhas.map((linha) => paraApp(colecao, linha))] as const
     }),
   )
@@ -237,7 +247,7 @@ export async function carregarTudo(): Promise<{
     console.error('[supabase] falha ao ler sequencias:', erro)
   }
 
-  return { colecoes, sequencias, falhas }
+  return { colecoes, sequencias, falhas, truncadas }
 }
 
 async function carregarSequencias(): Promise<Record<string, number>> {

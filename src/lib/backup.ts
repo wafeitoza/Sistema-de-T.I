@@ -24,6 +24,11 @@ export const COLECOES_BACKUP = [
   'FORNECEDORES',
   'MOVIMENTACOES',
   'EMPRESTIMOS',
+  // Fila de atendimento: ficou de fora desde que o módulo nasceu, então um
+  // "backup completo" não levava chamado nenhum. A ordem importa —
+  // `chamado_mensagens` tem FK para `chamados`.
+  'CHAMADOS',
+  'CHAMADO_MENSAGENS',
 ] as const
 
 // Derivada de NOMES_SEQUENCIA para as duas listas nunca divergirem: cada ID
@@ -152,7 +157,14 @@ export function aplicarBackup(backup: Backup): ResultadoRestauracao {
       continue
     }
     const dados = backup.colecoes[nome]
-    gravarColecao(nome, Array.isArray(dados) ? dados : [])
+    // Arquivo gerado antes de uma coleção existir (ou editado à mão) não pode
+    // virar `[]`: gravar lista vazia apaga no servidor o que o arquivo nem
+    // conhece. Pular é a única direção segura.
+    if (!Array.isArray(dados)) {
+      ignoradas.push({ nome, motivo: 'não incluída no arquivo' })
+      continue
+    }
+    gravarColecao(nome, dados)
   }
   for (const seq of SEQUENCIAS_BACKUP) {
     const desejado = backup.sequencias?.[seq] ?? 0

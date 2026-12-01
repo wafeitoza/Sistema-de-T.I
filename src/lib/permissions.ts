@@ -26,7 +26,11 @@ export const ACESSO_ROTA: Record<string, Perfil[]> = {
 }
 
 export function podeAcessarRota(rota: string, perfil: Perfil): boolean {
-  const permitidos = ACESSO_ROTA[rota] ?? TODOS
+  // Rota não mapeada = acesso negado. O padrão anterior (`?? TODOS`) abria
+  // qualquer rota nova para todos os perfis por esquecimento — o mapa tem que
+  // ser explícito para conceder, e `permissions.test.ts` cobra que toda rota
+  // do menu esteja nele.
+  const permitidos = ACESSO_ROTA[rota] ?? []
   return permitidos.includes(perfil)
 }
 

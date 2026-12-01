@@ -48,6 +48,37 @@ describe('aplicarBackup', () => {
   })
 })
 
+describe('chamados no backup', () => {
+  beforeEach(() => {
+    localStorage.clear()
+  })
+
+  it('inclui chamados e mensagens — o módulo de atendimento inteiro', () => {
+    localStorage.setItem('ITSTOCK_CHAMADOS', JSON.stringify([{ id: 'CHM-2026-000001' }]))
+    localStorage.setItem('ITSTOCK_CHAMADO_MENSAGENS', JSON.stringify([{ id: 'CMM-2026-000001' }]))
+
+    const backup = gerarBackup()
+    expect(backup.colecoes.CHAMADOS).toHaveLength(1)
+    expect(backup.colecoes.CHAMADO_MENSAGENS).toHaveLength(1)
+  })
+
+  it('restaurar arquivo antigo (sem chamados) não apaga os chamados existentes', () => {
+    localStorage.setItem('ITSTOCK_CHAMADOS', JSON.stringify([{ id: 'CHM-2026-000001' }]))
+
+    // backup gerado antes da correção: a chave CHAMADOS não existe
+    const antigo = gerarBackup()
+    delete antigo.colecoes.CHAMADOS
+    delete antigo.colecoes.CHAMADO_MENSAGENS
+
+    const resultado = aplicarBackup(antigo)
+
+    expect(JSON.parse(localStorage.getItem('ITSTOCK_CHAMADOS') ?? '[]')).toHaveLength(1)
+    expect(resultado.ignoradas.map((i) => i.nome)).toEqual(
+      expect.arrayContaining(['CHAMADOS', 'CHAMADO_MENSAGENS']),
+    )
+  })
+})
+
 describe('validarBackup', () => {
   beforeEach(() => {
     localStorage.clear()

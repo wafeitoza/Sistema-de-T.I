@@ -29,7 +29,14 @@ export function useDialogoFoco<T extends HTMLElement>(
 ) {
   const [caixa, setCaixa] = useState<T | null>(null)
   const fecharRef = useRef(aoFechar)
-  fecharRef.current = aoFechar
+
+  // "Ref mais recente": o handler de teclado é registrado uma vez e precisa
+  // chamar o `aoFechar` atual. Escrever no ref dentro de um efeito mantém o
+  // render puro — a atribuição direta durante o render era o que o lint
+  // apontava (e podia entregar um callback de um render descartado).
+  useEffect(() => {
+    fecharRef.current = aoFechar
+  }, [aoFechar])
 
   useEffect(() => {
     if (!aberto || !caixa) return
@@ -105,20 +112,21 @@ const DURACAO_SAIDA = 180
  */
 export function usePresenca(aberto: boolean) {
   const [montado, setMontado] = useState(aberto)
+  const semAnimacao =
+    typeof window !== 'undefined' &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+  // Abrir aparece na hora; fechar sem animação também. Os dois são derivados
+  // da prop e por isso se ajustam no render (padrão do React para estado
+  // derivado), em vez de um efeito que dispara render em cascata.
+  if (aberto && !montado) setMontado(true)
+  if (!aberto && montado && semAnimacao) setMontado(false)
 
   useEffect(() => {
-    if (aberto) {
-      setMontado(true)
-      return
-    }
-    if (!montado) return
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      setMontado(false)
-      return
-    }
+    if (aberto || !montado || semAnimacao) return
     const id = window.setTimeout(() => setMontado(false), DURACAO_SAIDA)
     return () => window.clearTimeout(id)
-  }, [aberto, montado])
+  }, [aberto, montado, semAnimacao])
 
   return montado
 }

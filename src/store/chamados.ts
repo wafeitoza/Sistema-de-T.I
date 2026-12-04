@@ -55,7 +55,8 @@ interface ChamadosState {
   chamados: Chamado[]
   mensagens: ChamadoMensagem[]
   recarregar: () => void
-  abrir: (dados: DadosChamado) => Resultado
+  abrir: (dados: DadosChamado) => Resultado & { id?: string }
+  vincularThread: (id: string, threadId: string) => void
   atribuir: (id: string, atribuidoA: string) => Resultado
   mudarStatus: (id: string, status: StatusChamado) => Resultado
   mudarPrioridade: (id: string, prioridade: PrioridadeChamado) => Resultado
@@ -133,7 +134,16 @@ export const useChamadosStore = create<ChamadosState>((set, get) => ({
       console.error('[chamados] falha ao registrar auditoria do novo chamado:', e)
     }
     set({ chamados: proximos })
-    return { ok: true }
+    return { ok: true, id: novo.id }
+  },
+
+  vincularThread: (id, threadId) => {
+    if (!threadId) return
+    const proximos = get().chamados.map((c) =>
+      c.id === id ? { ...c, emailThreadId: threadId } : c,
+    )
+    gravarColecao(COLECAO, proximos)
+    set({ chamados: proximos })
   },
 
   atribuir: (id, atribuidoA) => {

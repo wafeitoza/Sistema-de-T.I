@@ -2,7 +2,9 @@ import { useState } from 'react'
 import { Botao } from '../../components/ui/Botao'
 import { AreaTexto, Entrada, Selecao } from '../../components/ui/Campos'
 import { Modal } from '../../components/ui/Modal'
+import { modoSupabase } from '../../data/client'
 import { lerColecao } from '../../data/repository'
+import { notificarAberturaChamado } from '../../lib/gmail'
 import { useAuthStore } from '../../store/auth'
 import { PRIORIDADES_CHAMADO, useChamadosStore } from '../../store/chamados'
 import { useUiStore } from '../../store/ui'
@@ -25,7 +27,7 @@ export function ChamadoFormModal({
   /** Chamado depois de criar — a página usa para garantir que ele apareça na lista. */
   aoCriar?: () => void
 }) {
-  const { abrir } = useChamadosStore()
+  const { abrir, vincularThread } = useChamadosStore()
   const notificar = useUiStore((s) => s.notificar)
   const usuario = useAuthStore((s) => s.usuario)
 
@@ -34,6 +36,7 @@ export function ChamadoFormModal({
   const [solicitante, setSolicitante] = useState(usuario?.email ?? '')
   const [prioridade, setPrioridade] = useState<PrioridadeChamado>('Média')
   const [erro, setErro] = useState('')
+  const [enviando, setEnviando] = useState(false)
 
   // Quem atende é quem está logado: abrir chamado para si mesmo é o caso
   // comum (a TI registra o pedido que recebeu por telefone ou na porta).
@@ -41,7 +44,13 @@ export function ChamadoFormModal({
     .filter((u) => u.status === 'Ativo' && u.perfil !== 'Visualizador')
     .map((u) => ({ valor: u.email, rotulo: `${u.nome} (${u.perfil})` }))
 
-  function enviar() {
+  async function enviar() {
+    if (enviando) return
+    let chamadoId: string | undefined
+    const assuntoLimpo = assunto.trim()
+    const descricaoLimpa = descricao.trim()
+    const solicitanteLimpo = solicitante.trim().toLowerCase()
+
     // Qualquer falha vira mensagem visível no modal: antes, erro de validação
     // que não fosse do assunto era gravado em `erro` mas nunca renderizado —
     // o modal ficava aberto sem nenhum aviso e parecia "não funcionar".
@@ -51,12 +60,39 @@ export function ChamadoFormModal({
         setErro(r.erro ?? 'Não foi possível abrir o chamado.')
         return
       }
+      chamadoId = r.id
     } catch (e) {
       console.error('[chamados] falha ao abrir chamado:', e)
       setErro('Não foi possível abrir o chamado. Tente novamente.')
       return
     }
-    notificar('sucesso', 'Chamado aberto.')
+
+    if (modoSupabase && chamadoId) {
+      setEnviando(true)
+      const envio = await notificarAberturaChamado({
+        chamadoId,
+        assunto: assuntoLimpo,
+        descricao: descricaoLimpa || undefined,
+        solicitante: solicitanteLimpo,
+        prioridade,
+      })
+      setEnviando(false)
+
+      if (envio.ok && envio.dados?.enviado) {
+        if (envio.dados.threadId) vincularThread(chamadoId, String(envio.dados.threadId))
+        notificar('sucesso', `Chamado ${chamadoId} aberto e e-mail enviado para ${solicitanteLimpo}.`)
+      } else if (envio.ok && envio.dados?.motivo === 'desconectado') {
+        notificar('sucesso', `Chamado ${chamadoId} aberto (Gmail não conectado — e-mail não enviado).`)
+      } else {
+        notificar(
+          'erro',
+          `Chamado ${chamadoId} aberto, mas o e-mail não foi enviado: ${envio.erro ?? 'falha no Gmail'}`,
+        )
+      }
+    } else {
+      notificar('sucesso', 'Chamado aberto.')
+    }
+
     setAssunto('')
     setDescricao('')
     setErro('')
@@ -71,14 +107,23 @@ export function ChamadoFormModal({
       titulo="Novo chamado"
       rodape={
         <>
-          <Botao variante="secundario" onClick={aoFechar}>
+          <Botao variante="secundario" disabled={enviando} onClick={aoFechar}>
             Cancelar
           </Botao>
-          <Botao onClick={enviar}>Abrir chamado</Botao>
+          <Botao type="submit" form="form-novo-chamado" disabled={enviando}>
+            {enviando ? 'Abrindo…' : 'Abrir chamado'}
+          </Botao>
         </>
       }
     >
-      <div className="space-y-4">
+      <form
+        id="form-novo-chamado"
+        className="space-y-4"
+        onSubmit={(e) => {
+          e.preventDefault()
+          void enviar()
+        }}
+      >
         {erro && (
           <p
             role="alert"
@@ -115,11 +160,10 @@ export function ChamadoFormModal({
         />
         {atendentes.length > 0 && (
           <p className="text-xs text-content-muted">
-            Chamado manual: a resposta por e-mail só sai depois que a caixa for conectada na aba de
-            integração.
+            Ao abrir o chamado, um e-mail é enviado ao solicitante se o Gmail estiver conectado.
           </p>
         )}
-      </div>
+      </form>
     </Modal>
   )
 }

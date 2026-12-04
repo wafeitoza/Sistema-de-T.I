@@ -84,6 +84,16 @@ export async function responderPorGmail(chamadoId: string, texto: string): Promi
   return chamar('/api/chamados', { acao: 'responder', chamadoId, texto })
 }
 
+export async function notificarAberturaChamado(dados: {
+  chamadoId: string
+  assunto: string
+  descricao?: string
+  solicitante: string
+  prioridade: string
+}): Promise<ResultadoApi> {
+  return chamar('/api/chamados', { acao: 'notificarAbertura', ...dados })
+}
+
 export async function definirFiltroGmail(filtro: string): Promise<ResultadoApi> {
   return chamar('/api/chamados', { acao: 'definirFiltro', filtro })
 }

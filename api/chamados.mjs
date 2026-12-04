@@ -20,6 +20,7 @@
  * POST /api/chamados  { acao: 'status' }                      → estado da conexão
  *                   { acao: 'sincronizar' }                   → importação
  *                   { acao: 'responder', chamadoId, texto }   → resposta no fio
+ *                   { acao: 'notificarAbertura', ... }        → e-mail na abertura manual
  *                   { acao: 'definirFiltro', filtro }         → o que vira chamado
  */
 import {
@@ -36,6 +37,28 @@ import { chamarGmail, geradorIds, gravar, integracaoAtiva, sincronizar } from '.
 
 /** Perfis que operam chamados — espelha `pode_editar()` do RLS. */
 const PERFIS_QUE_OPERAM = ['Admin', 'Gerente', 'Técnico']
+
+function codificarAssuntoMime(assunto) {
+  return /[^\x20-\x7E]/.test(assunto)
+    ? `=?UTF-8?B?${Buffer.from(assunto, 'utf8').toString('base64')}?=`
+    : assunto
+}
+
+async function enviarEmailGmail(access, { de, para, assunto, texto, threadId }) {
+  const linhasMime = [
+    `From: ${de}`,
+    `To: ${para}`,
+    `Subject: ${codificarAssuntoMime(assunto)}`,
+    'MIME-Version: 1.0',
+    'Content-Type: text/plain; charset="UTF-8"',
+    '',
+    texto,
+  ]
+  return chamarGmail(access, 'POST', '/messages/send', {
+    raw: Buffer.from(linhasMime.join('\r\n'), 'utf8').toString('base64url'),
+    ...(threadId ? { threadId } : {}),
+  })
+}
 
 async function responder(cfg, google, chamador, corpo) {
   const chamadoId = String(corpo.chamadoId ?? '').trim()
@@ -67,19 +90,12 @@ async function responder(cfg, google, chamador, corpo) {
   // sistema legível para quem abriu.
   const para = chamado.solicitante
   const assunto = `Re: ${chamado.assunto}`
-  const linhasMime = [
-    `From: ${conexao.conta}`,
-    `To: ${para}`,
-    `Subject: ${assunto}`,
-    'MIME-Version: 1.0',
-    'Content-Type: text/plain; charset="UTF-8"',
-    '',
+  const envio = await enviarEmailGmail(access, {
+    de: conexao.conta,
+    para,
+    assunto,
     texto,
-  ]
-
-  const envio = await chamarGmail(access, 'POST', '/messages/send', {
-    raw: Buffer.from(linhasMime.join('\r\n'), 'utf8').toString('base64url'),
-    ...(chamado.email_thread_id ? { threadId: chamado.email_thread_id } : {}),
+    threadId: chamado.email_thread_id,
   })
   if (envio.erro) {
     return {
@@ -126,6 +142,93 @@ async function responder(cfg, google, chamador, corpo) {
           aviso: 'A resposta foi enviada, mas não entrou no histórico do chamado. Reenvie só se precisar.',
         },
   }
+}
+
+async function notificarAbertura(cfg, google, chamador, corpo) {
+  const chamadoId = String(corpo.chamadoId ?? '').trim()
+  const assunto = String(corpo.assunto ?? '').trim()
+  const descricao = String(corpo.descricao ?? '').trim()
+  const solicitante = String(corpo.solicitante ?? '').trim().toLowerCase()
+  const prioridade = String(corpo.prioridade ?? 'Média').trim() || 'Média'
+
+  if (!chamadoId) return { status: 400, corpo: { erro: 'Chamado não informado' } }
+  if (assunto.length < 3) return { status: 400, corpo: { erro: 'Assunto inválido' } }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(solicitante)) {
+    return { status: 400, corpo: { erro: 'E-mail do solicitante inválido' } }
+  }
+
+  const conexao = await integracaoAtiva(cfg, google)
+  if (conexao?.erro) return { status: 500, corpo: { erro: conexao.erro } }
+  if (!conexao) return { status: 200, corpo: { enviado: false, motivo: 'desconectado' } }
+
+  const access = await tokenDeAcessoGoogle(google, conexao.refreshToken)
+  if (!access) {
+    return { status: 401, corpo: { erro: 'A autorização do Gmail expirou. Conecte a caixa novamente.' } }
+  }
+
+  const assuntoEmail = `[${chamadoId}] ${assunto}`
+  const partes = [
+    'Olá,',
+    '',
+    'Um novo chamado foi aberto para você no sistema de T.I.:',
+    '',
+    `Chamado: ${chamadoId}`,
+    `Assunto: ${assunto}`,
+    `Prioridade: ${prioridade}`,
+  ]
+  if (descricao) partes.push('', 'Descrição:', descricao)
+  partes.push('', 'Você pode responder este e-mail para acompanhar o atendimento.')
+  const texto = partes.join('\n')
+
+  const envio = await enviarEmailGmail(access, {
+    de: conexao.conta,
+    para: solicitante,
+    assunto: assuntoEmail,
+    texto,
+  })
+  if (envio.erro) {
+    return {
+      status: envio.erro === 'sessao' ? 401 : 502,
+      corpo: { erro: envio.erro === 'sessao' ? 'A autorização do Gmail expirou.' : 'O Gmail recusou o envio' },
+    }
+  }
+
+  const threadId = envio.dados?.threadId ?? null
+  const emailId = envio.dados?.id ?? null
+
+  // Best-effort: o chamado pode estar chegando do cliente no mesmo instante.
+  if (threadId || emailId) {
+    await fetch(`${cfg.url}/rest/v1/chamados?id=eq.${encodeURIComponent(chamadoId)}`, {
+      method: 'PATCH',
+      headers: { ...cabecalhosService(cfg), 'Content-Type': 'application/json', Prefer: 'return=minimal' },
+      body: JSON.stringify({ email_thread_id: threadId, email_mensagem_id: emailId }),
+    }).catch(() => {})
+  }
+
+  const idMensagem = await geradorIds(cfg, 'CMM')()
+  await gravar(cfg, 'chamado_mensagens', {
+    id: idMensagem,
+    chamado_id: chamadoId,
+    direcao: 'enviada',
+    remetente: conexao.conta,
+    destinatarios: solicitante,
+    assunto: assuntoEmail,
+    corpo: texto,
+    email_id: emailId,
+    recebido_em: new Date().toISOString(),
+  }).catch(() => ({ ok: false }))
+
+  await auditar(cfg, {
+    usuario: chamador.email,
+    tabela: 'CHAMADOS',
+    acao: 'UPDATE',
+    registroId: chamadoId,
+    resultado: 'Sucesso',
+    campos: [{ campo: 'abertura_enviada', antes: null, depois: solicitante }],
+    mensagem: 'Notificação de abertura enviada pelo Gmail',
+  })
+
+  return { status: 200, corpo: { enviado: true, para: solicitante, threadId } }
 }
 
 export default async function handler(req, res) {
@@ -228,6 +331,11 @@ export default async function handler(req, res) {
 
     if (acao === 'responder') {
       const r = await responder(cfg, google, chamador, corpo)
+      return res.status(r.status).json(r.corpo)
+    }
+
+    if (acao === 'notificarAbertura') {
+      const r = await notificarAbertura(cfg, google, chamador, corpo)
       return res.status(r.status).json(r.corpo)
     }
 

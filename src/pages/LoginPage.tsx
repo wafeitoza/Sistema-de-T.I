@@ -154,13 +154,17 @@ export function LoginPage() {
               </p>
 
               <div className="space-y-3">
-                <label className="block">
+                <label className="block" htmlFor="email-login">
                   <span className="mb-1 block text-xs font-medium text-content-muted">
                     E-mail
                   </span>
                   <input
+                    id="email-login"
                     type="email"
                     autoComplete="username"
+                    required
+                    aria-invalid={erro ? true : undefined}
+                    aria-describedby={erro ? 'erro-login' : undefined}
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="voce@empresa.com"
@@ -168,14 +172,18 @@ export function LoginPage() {
                   />
                 </label>
 
-                <label className="block">
+                <label className="block" htmlFor="senha-login">
                   <span className="mb-1 block text-xs font-medium text-content-muted">
                     Senha
                   </span>
                   <div className="relative">
                     <input
+                      id="senha-login"
                       type={mostrarSenha ? 'text' : 'password'}
                       autoComplete="current-password"
+                      required
+                      aria-invalid={erro ? true : undefined}
+                      aria-describedby={erro ? 'erro-login' : undefined}
                       value={senha}
                       onChange={(e) => setSenha(e.target.value)}
                       placeholder="••••••••"
@@ -184,7 +192,8 @@ export function LoginPage() {
                     <button
                       type="button"
                       onClick={() => setMostrarSenha((v) => !v)}
-                      title={mostrarSenha ? 'Ocultar senha' : 'Mostrar senha'}
+                      aria-label={mostrarSenha ? 'Ocultar senha' : 'Mostrar senha'}
+                      aria-pressed={mostrarSenha}
                       className="absolute right-2 top-1/2 -translate-y-1/2 rounded p-1.5 text-content-muted hover:text-content"
                     >
                       {mostrarSenha ? <EyeOff size={15} /> : <Eye size={15} />}
@@ -194,6 +203,7 @@ export function LoginPage() {
 
                 {erro && (
                   <p
+                    id="erro-login"
                     role="alert"
                     className="rounded-lg border border-danger/40 bg-danger/10 px-3 py-2 text-xs font-medium text-danger"
                   >
@@ -204,6 +214,7 @@ export function LoginPage() {
                 <button
                   type="submit"
                   disabled={enviando}
+                  aria-busy={enviando}
                   className="w-full rounded-full bg-action px-4 py-2.5 text-sm font-semibold text-action-text transition-[color,background-color,box-shadow] hover:bg-action-hover hover:shadow-lg hover:shadow-black/25 disabled:cursor-not-allowed disabled:opacity-60"
                 >
                   {enviando ? 'Entrando…' : 'Entrar'}

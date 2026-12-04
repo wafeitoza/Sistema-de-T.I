@@ -24,7 +24,16 @@ import { useChamadosStore } from '../store/chamados'
 import { useEstoqueStore } from '../store/estoque'
 import { useManutencoesStore } from '../store/manutencao'
 import { useSolicitacoesStore } from '../store/solicitacoes'
-import type { Chamado, StatusChamado } from '../types'
+import type { Ativo, Chamado, StatusAtivo, StatusChamado } from '../types'
+
+const ORDEM_STATUS_ATIVO: StatusAtivo[] = ['Ativo', 'Manutenção', 'Inativo', 'Descartado']
+
+const COR_STATUS_ATIVO: Record<StatusAtivo, string> = {
+  Ativo: '#34c759',
+  Inativo: '#8e8e93',
+  Manutenção: '#ff9500',
+  Descartado: '#ff3b30',
+}
 
 function Metrica({
   icone,
@@ -79,6 +88,101 @@ function Metrica({
         />
       </div>
     </div>
+  )
+}
+
+/** Barras e lista: o usuário vê a composição do parque sem abrir Relatórios. */
+function DistribuicaoAtivos({
+  ativos,
+  podeAbrir,
+}: {
+  ativos: Ativo[]
+  podeAbrir: boolean
+}) {
+  const total = ativos.length
+  const linhas = ORDEM_STATUS_ATIVO.map((status) => {
+    const valor = ativos.filter((a) => a.status === status).length
+    const pct = total ? Math.round((valor / total) * 100) : 0
+    return { status, valor, pct }
+  })
+
+  return (
+    <Card>
+      <CabecalhoLista
+        icone={<Box size={16} className="text-success" />}
+        titulo="Ativos por status"
+        detalhe={
+          total > 0
+            ? `${total} cadastrado${total === 1 ? '' : 's'}`
+            : 'Nenhum ativo cadastrado'
+        }
+        cor="bg-success/15"
+        link={podeAbrir ? '/ativos' : undefined}
+        rotuloLink={podeAbrir ? 'Ver ativos' : undefined}
+      />
+      {total === 0 ? (
+        <p className="py-4 text-sm text-content-muted">
+          Cadastre o primeiro equipamento para ver a distribuição aqui.
+        </p>
+      ) : (
+        <>
+          <div
+            className="flex h-3 overflow-hidden rounded-full bg-surface-3"
+            role="img"
+            aria-label={linhas.map((l) => `${l.status}: ${l.valor} (${l.pct}%)`).join(', ')}
+          >
+            {linhas.map((l) =>
+              l.valor === 0 ? null : (
+                <div
+                  key={l.status}
+                  className="h-full"
+                  style={{
+                    width: `${(l.valor / total) * 100}%`,
+                    backgroundColor: COR_STATUS_ATIVO[l.status],
+                  }}
+                />
+              ),
+            )}
+          </div>
+          <ul className="mt-3 grid grid-cols-1 gap-1 sm:grid-cols-2 lg:grid-cols-4">
+            {linhas.map((l) => {
+              const classe =
+                'flex items-center justify-between gap-3 rounded-lg px-2 py-2 transition-colors hover:bg-surface-2'
+              const conteudo = (
+                <>
+                  <span className="flex min-w-0 items-center gap-2">
+                    <span
+                      className="h-2.5 w-2.5 shrink-0 rounded-full"
+                      style={{ backgroundColor: COR_STATUS_ATIVO[l.status] }}
+                      aria-hidden
+                    />
+                    <span className="truncate text-sm text-content">{l.status}</span>
+                  </span>
+                  <span className="shrink-0 text-sm">
+                    <span className="font-semibold text-content">{l.valor}</span>
+                    <span className="ml-2 text-xs text-content-muted">{l.pct}%</span>
+                  </span>
+                </>
+              )
+              return (
+                <li key={l.status}>
+                  {podeAbrir ? (
+                    <Link
+                      to={`/ativos?status=${encodeURIComponent(l.status)}`}
+                      className={classe}
+                    >
+                      {conteudo}
+                    </Link>
+                  ) : (
+                    <div className={classe}>{conteudo}</div>
+                  )}
+                </li>
+              )
+            })}
+          </ul>
+        </>
+      )}
+    </Card>
   )
 }
 
@@ -252,6 +356,7 @@ export function DashboardPage() {
   const verFilaChamados = usuario ? podeAcessarRota('/chamados', usuario.perfil) : false
 
   const verSolicitacoes = usuario && podeAcessarRota('/solicitacoes', usuario.perfil)
+  const verAtivos = usuario ? podeAcessarRota('/ativos', usuario.perfil) : false
   const edita = usuario ? podeEditar(usuario.perfil) : false
 
   // A faixa de atenção só aparece quando há algo concreto a fazer — e só
@@ -440,6 +545,10 @@ export function DashboardPage() {
           />
         </div>
       </section>
+
+      <Reveal atraso={40}>
+        <DistribuicaoAtivos ativos={ativos} podeAbrir={verAtivos} />
+      </Reveal>
 
       <Reveal atraso={80}>
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">

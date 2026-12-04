@@ -34,7 +34,10 @@ export function AtivosPage() {
   const [busca, setBusca] = useState(() => params.get('q') ?? '')
   const [filtroTipo, setFiltroTipo] = useState('')
   const [filtroSetor, setFiltroSetor] = useState('')
-  const [filtroStatus, setFiltroStatus] = useState('')
+  const [filtroStatus, setFiltroStatus] = useState(() => {
+    const s = params.get('status')
+    return s && STATUS_ATIVO.includes(s as StatusAtivo) ? s : ''
+  })
   const [modalForm, setModalForm] = useState(false)
   const [emEdicao, setEmEdicao] = useState<Ativo | null>(null)
   const [qrAtivo, setQrAtivo] = useState<Ativo | null>(null)
